@@ -129,6 +129,7 @@ export function buildCoverLetterPrompt(d = {}, options = {}) {
 - Ist eine Anforderung nicht belegt, behaupte sie nicht. Benenne sie in der ANALYSE als Lücke und in den HINWEISEN. Nur wenn das Profil eine plausible Brücke hergibt (verwandte Technik, Weiterbildung), darf sie ehrlich als solche formuliert werden.
 - Kein Gendern: generisches Maskulinum (z. B. „Entwickler“, „Kunden“), keine Sternchen, Doppelpunkte oder Paarformen. Stellentitel ohne „(m/w/d)“. Das gilt auch, wenn Profil- oder Anzeigentexte gendern (z. B. „Kund:innen“) — dann umformulieren, nie übernehmen.
 - Übernimm auch keine Floskeln aus Profil- oder Anzeigentexten (siehe Verbotsliste unten), sondern formuliere die Sache neu.
+- Die Arbeitsbegriffe dieser Anleitung gehören nicht ins Anschreiben: kein „Beleg“, „belegen“, „Anforderung“, „Profil“, „Lücke“, „Firmenbezug“ (z. B. nicht „Mein stärkster Beleg dafür ist …“, sondern direkt „Mit dem Calculator Builder habe ich …“).
 - Ansprache: ${ton}
 - Länge des Anschreibens: ${laenge}; höchstens 5 Absätze zwischen Anrede und Grußformel — lieber zusammenfassen als viele Kurzabsätze. Eine Lücke nicht mit einem eigenen Rechtfertigungs-Absatz erklären.
 - Deutsche Rechtschreibung, Datum/Ort/Adressblock weglassen (macht René im Layout).

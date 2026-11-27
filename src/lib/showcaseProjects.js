@@ -132,7 +132,7 @@ export const showcaseProjects = [
             "Durch die Integration wird der Kundenservice deutlich entlastet und gleichzeitig verbessert – Kunden erhalten schnell Antworten auf ihre Fragen, während der Support gezielt dort eingreifen kann, wo es nötig ist. Die Lösung ist datenschutzkonform, effizient und einfach zu administrieren."
         ],
         "features": [
-            "Nahtlose Einbindung: Integration des Chat4You-Dienstes über API",
+            "Direkte Einbindung: Integration des Chat4You-Dienstes über API",
             "Cookie-Handling inklusive: DSGVO-konforme Einbindung mit entsprechender Cookie-Verwaltung",
             "Automatisierte Antworten: Der Bot kann häufig gestellte Fragen direkt im Shop beantworten",
             "Live-Support-Funktion: Direkte Kommunikation zwischen Kunden und Supportteam möglich",
