@@ -13,6 +13,7 @@ import ShareDocumentPicker from '@/components/analytics/ShareDocumentPicker';
 import ShareTestimonialPicker from '@/components/analytics/ShareTestimonialPicker';
 import SharePrivateRefPicker from '@/components/analytics/SharePrivateRefPicker';
 import ShareJobText from '@/components/analytics/ShareJobText';
+import ShareCoverLetter from '@/components/analytics/ShareCoverLetter';
 
 const trimmed = (x) => (x || '').toString().trim();
 
@@ -22,7 +23,7 @@ function todayPlus(days) {
     return d.toISOString().slice(0, 10);
 }
 
-export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], radarUrl = '' }) {
+export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], radarUrl = '', shareUrl = '' }) {
     const [state, formAction, pending] = useActionState(action, { error: null, values: null });
     const v = state.values || share || {};
 
@@ -271,6 +272,8 @@ export default function ShareForm({ action, share, documents = [], testimonials 
                 <textarea name="motivation" rows={3} defaultValue={v.motivation || ''}
                           placeholder="Ihr Fokus auf saubere Shopware-Architektur passt genau zu dem, wofür ich brenne …" />
             </label>
+
+            <ShareCoverLetter values={v} formRef={formRef} shareUrl={shareUrl} />
 
             <fieldset className="an-field an-checkgroup">
                 <legend>Zeitlicher Ablauf</legend>

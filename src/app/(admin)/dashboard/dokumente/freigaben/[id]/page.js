@@ -9,6 +9,7 @@ import { getDocuments } from '@/lib/content/documentsStore';
 import { getActiveTestimonials } from '@/lib/content/testimonialsStore';
 import { getActivePrivateRefs } from '@/lib/content/privateRefsStore';
 import { getRadarContextForShare } from '@/lib/content/radarStore';
+import { siteConfig } from '@/lib/seo';
 import ShareLink from '@/components/analytics/ShareLink';
 import ShareTimeline from '@/components/analytics/ShareTimeline';
 import ShareReactions from '@/components/analytics/ShareReactions';
@@ -41,7 +42,7 @@ export default async function EditShare({ params }) {
                 <div className="an-edit-main">
                     <ShareReactions share={share} />
                     <section className="an-card an-card-form an-card-wide">
-                        <ShareForm action={updateShareAction} share={share} documents={documents} testimonials={testimonials} privateRefs={privateRefs} radarUrl={radarUrl} />
+                        <ShareForm action={updateShareAction} share={share} documents={documents} testimonials={testimonials} privateRefs={privateRefs} radarUrl={radarUrl} shareUrl={`${siteConfig.url}/freigabe/${share.token}`} />
                     </section>
                 </div>
                 <aside className="an-edit-side">

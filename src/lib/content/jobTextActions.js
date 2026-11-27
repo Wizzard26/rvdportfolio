@@ -3,6 +3,7 @@
 import { requireAdmin } from '@/lib/adminAuth';
 import { fetchJobText } from '@/lib/content/jobText';
 import { getRadarContextForShare } from '@/lib/content/radarStore';
+import { buildCoverLetterPrompt } from '@/lib/coverLetterPrompt';
 
 // Stellentext für die Freigabe-Bearbeitung einlesen. Speichert NICHTS — der Text
 // landet im Formular und wird erst mit „Speichern" übernommen (prüfen/kürzen).
@@ -17,4 +18,15 @@ export async function fetchJobTextAction({ url = '', shareId = 0, website = '', 
     } catch {
         return { ok: false, reason: 'abruf', error: 'Abruf fehlgeschlagen.', url: target };
     }
+}
+
+// Anschreiben-Prompt aus dem aktuellen Formularstand (auch ungespeichert) bauen.
+// Profildaten kommen serverseitig aus Vita/Skills/Showcase/Referenzen.
+export async function buildCoverLetterPromptAction(values = {}, options = {}) {
+    await requireAdmin();
+    const v = values && typeof values === 'object' ? values : {};
+    if (!String(v.job_text || '').trim() && v.purpose !== 'initiativ') {
+        return { ok: false, error: 'Bitte zuerst den Stellentext einlesen oder einfügen (oder Anlass „Initiativbewerbung“ wählen).' };
+    }
+    return { ok: true, prompt: buildCoverLetterPrompt(v, options) };
 }

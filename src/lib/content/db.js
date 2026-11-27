@@ -589,6 +589,11 @@ function migrate(database) {
     ensureColumn(database, 'shares', 'job_text_url', "TEXT NOT NULL DEFAULT ''");     // Link zur Anzeige
     ensureColumn(database, 'shares', 'job_text_source', "TEXT NOT NULL DEFAULT ''");  // ba|jsonld|html|manuell
     ensureColumn(database, 'shares', 'job_text_at', "TEXT NOT NULL DEFAULT ''");      // YYYY-MM-DD des Einlesens
+    // Anschreiben-Entwurf (aus dem Prompt-Baukasten zurückgespielt; nur intern).
+    ensureColumn(database, 'shares', 'cover_subject', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'cover_letter', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'cover_analysis', "TEXT NOT NULL DEFAULT ''");   // Analyse + Hinweise
+    ensureColumn(database, 'shares', 'cover_at', "TEXT NOT NULL DEFAULT ''");         // YYYY-MM-DD der Übernahme
     // Optionale Zusatz-Elemente auf der Freigabe-Seite (je Freigabe an/aus).
     // Welche Stimmen erscheinen, wird pro Freigabe einzeln zugeordnet (Tabelle share_testimonials).
     ensureColumn(database, 'shares', 'show_showcase_cta', 'INTEGER NOT NULL DEFAULT 0');    // CTA zur Showcase zeigen

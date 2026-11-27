@@ -1,0 +1,182 @@
+'use client';
+
+import { useRef, useState, useTransition } from 'react';
+import { FiCheck, FiClipboard, FiCopy, FiExternalLink } from 'react-icons/fi';
+import { buildCoverLetterPromptAction } from '@/lib/content/jobTextActions';
+import { ANSWER_SECTIONS, parseCoverLetterAnswer } from '@/lib/coverLetterParse';
+
+// Anschreiben-Assistent ohne KI-API: (1) Prompt aus Stellentext + Eckdaten +
+// Profil erzeugen und kopieren, (2) in Claude.ai einfügen, (3) die Antwort hier
+// einfügen → „Warum ihr“, Betreff, Anschreiben und Analyse landen in den Feldern.
+// Gespeichert wird erst mit „Speichern“ der Freigabe.
+
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtDate = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE') : '');
+
+async function copyText(text, fallbackEl) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        // Fallback (z. B. ohne Clipboard-Berechtigung): Text markieren und kopieren.
+        if (!fallbackEl) return false;
+        fallbackEl.focus();
+        fallbackEl.select();
+        try { return document.execCommand('copy'); } catch { return false; }
+    }
+}
+
+// Aktueller Formularstand als einfaches Objekt (auch ungespeicherte Eingaben).
+function readForm(form) {
+    if (!form) return {};
+    const fd = new FormData(form);
+    const v = {};
+    for (const [k, val] of fd.entries()) if (typeof val === 'string' && !(k in v)) v[k] = val;
+    v.salary_tiers = JSON.stringify(fd.getAll('salary_tier_hours').map((h, i) => ({
+        hours: String(h), amount: String(fd.getAll('salary_tier_amount')[i] || ''),
+    })));
+    return v;
+}
+
+export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }) {
+    const [laenge, setLaenge] = useState('standard');
+    const [ton, setTon] = useState('auto');
+    const [fokus, setFokus] = useState('');
+    const [prompt, setPrompt] = useState('');
+    const [promptMsg, setPromptMsg] = useState(null);
+    const [answer, setAnswer] = useState('');
+    const [answerMsg, setAnswerMsg] = useState(null);
+
+    const [subject, setSubject] = useState(values.cover_subject || '');
+    const [letter, setLetter] = useState(values.cover_letter || '');
+    const [analysis, setAnalysis] = useState(values.cover_analysis || '');
+    const [coverAt, setCoverAt] = useState(values.cover_at || '');
+    const [copied, setCopied] = useState('');
+
+    const [pending, startTransition] = useTransition();
+    const promptRef = useRef(null);
+    const letterRef = useRef(null);
+
+    const makePrompt = () => {
+        setPromptMsg(null);
+        startTransition(async () => {
+            const res = await buildCoverLetterPromptAction(readForm(formRef?.current), { laenge, ton, fokus, shareUrl });
+            if (!res.ok) { setPromptMsg({ ok: false, text: res.error }); return; }
+            setPrompt(res.prompt);
+            // Erst rendern lassen, damit der Fallback das Textfeld markieren kann.
+            await new Promise((r) => setTimeout(r, 0));
+            const ok = await copyText(res.prompt, promptRef.current);
+            setPromptMsg(ok
+                ? { ok: true, text: `Prompt kopiert (${res.prompt.length.toLocaleString('de-DE')} Zeichen). Jetzt in Claude.ai einfügen und die Antwort unten zurückkopieren.` }
+                : { ok: false, text: 'Kopieren nicht möglich — bitte den Prompt in der Vorschau markieren und von Hand kopieren.' });
+        });
+    };
+
+    const applyAnswer = () => {
+        const parts = parseCoverLetterAnswer(answer);
+        const missing = ANSWER_SECTIONS.filter((s) => s !== 'HINWEISE' && !parts[s]);
+        if (missing.length) {
+            setAnswerMsg({ ok: false, text: `In der Antwort fehlen Abschnitte: ${missing.join(', ')}. Bitte die komplette Antwort mit den „=== … ===“-Markierungen einfügen.` });
+            return;
+        }
+        const motivation = formRef?.current?.elements?.motivation;
+        if (motivation) motivation.value = parts.WARUM_IHR;
+        setSubject(parts.BETREFF.split('\n')[0].trim());
+        setLetter(parts.ANSCHREIBEN);
+        setAnalysis([parts.ANALYSE, parts.HINWEISE && `Hinweise:\n${parts.HINWEISE}`].filter(Boolean).join('\n\n'));
+        setCoverAt(today());
+        setAnswer('');
+        setAnswerMsg({ ok: true, text: '„Warum ihr“ ausgefüllt, Betreff und Anschreiben unten übernommen. Bitte prüfen und die Freigabe speichern. Tipp: „Text aus Firmendaten erzeugen“ beim Seitentext baut ihn mit dem neuen „Warum ihr“ neu auf.' });
+    };
+
+    const copyLetter = async () => {
+        const ok = await copyText(letter, letterRef.current);
+        setCopied(ok ? 'letter' : '');
+        if (ok) setTimeout(() => setCopied(''), 2500);
+    };
+
+    return (
+        <fieldset className="an-field an-checkgroup">
+            <legend>Anschreiben-Assistent <span className="an-muted">(Prompt für Claude.ai, ohne KI-Kosten)</span></legend>
+
+            <input type="hidden" name="cover_at" value={coverAt} />
+
+            <p className="an-card-note" style={{ margin: '0 0 8px' }}>
+                <strong>1.</strong> Prompt erzeugen (Stellentext + Eckdaten dieser Freigabe + dein Profil aus Vita, Skills, Showcase und Referenzen) ·{' '}
+                <strong>2.</strong> in Claude.ai einfügen ·{' '}
+                <strong>3.</strong> Antwort hier einfügen und übernehmen.
+            </p>
+
+            <div className="an-field-row">
+                <label className="an-field"><span>Länge</span>
+                    <select value={laenge} onChange={(e) => setLaenge(e.target.value)}>
+                        <option value="standard">Standard (250–350 Wörter)</option>
+                        <option value="kurz">Kurz (150–220 Wörter)</option>
+                    </select></label>
+                <label className="an-field"><span>Ansprache</span>
+                    <select value={ton} onChange={(e) => setTon(e.target.value)}>
+                        <option value="auto">Wie in der Anzeige</option>
+                        <option value="sie">Sie</option>
+                        <option value="du">Du</option>
+                    </select></label>
+            </div>
+            <label className="an-field"><span>Schwerpunkt <span className="an-muted">(optional, z. B. „Plugin-Entwicklung betonen“, „Calculator Builder als Beispiel“)</span></span>
+                <input value={fokus} onChange={(e) => setFokus(e.target.value)} placeholder="Was soll besonders herausgestellt werden?" /></label>
+
+            <div className="an-form-actions" style={{ justifyContent: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="an-btn-primary" onClick={makePrompt} disabled={pending}>
+                    <FiClipboard aria-hidden="true" /> {pending ? 'Erzeuge …' : 'Prompt erzeugen & kopieren'}
+                </button>
+                <a className="an-btn-secondary" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
+                    <FiExternalLink aria-hidden="true" /> Claude.ai öffnen
+                </a>
+            </div>
+            {promptMsg && (
+                <p className={promptMsg.ok ? 'an-card-note' : 'an-form-error'} role="status" style={{ margin: '8px 0' }}>{promptMsg.text}</p>
+            )}
+            {prompt && (
+                <details style={{ margin: '0 0 12px' }}>
+                    <summary className="an-muted" style={{ cursor: 'pointer' }}>Prompt ansehen</summary>
+                    <textarea ref={promptRef} readOnly rows={12} value={prompt} style={{ width: '100%', marginTop: 8, fontFamily: 'ui-monospace, monospace', fontSize: 12 }} />
+                </details>
+            )}
+
+            <label className="an-field"><span>Antwort von Claude einfügen</span>
+                <textarea rows={answer ? 10 : 3} value={answer} onChange={(e) => setAnswer(e.target.value)}
+                          placeholder="Komplette Antwort hier einfügen (mit den Abschnitten === ANALYSE ===, === WARUM_IHR === …)" /></label>
+            <div className="an-form-actions" style={{ justifyContent: 'flex-start' }}>
+                <button type="button" className="an-btn-secondary" onClick={applyAnswer} disabled={!answer.trim()}>
+                    <FiCheck aria-hidden="true" /> Antwort übernehmen
+                </button>
+            </div>
+            {answerMsg && (
+                <p className={answerMsg.ok ? 'an-card-note' : 'an-form-error'} role="status" style={{ margin: '8px 0' }}>{answerMsg.text}</p>
+            )}
+
+            {(letter || subject || analysis) && (
+                <>
+                    <label className="an-field"><span>Betreff {coverAt && <span className="an-muted">— Entwurf vom {fmtDate(coverAt)}</span>}</span>
+                        <input name="cover_subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+                    <label className="an-field"><span>Anschreiben <span className="an-muted">(für das PDF in Adobe · {letter.trim() ? letter.trim().split(/\s+/).length : 0} Wörter)</span></span>
+                        <textarea ref={letterRef} name="cover_letter" rows={16} value={letter} onChange={(e) => setLetter(e.target.value)} /></label>
+                    <div className="an-form-actions" style={{ justifyContent: 'flex-start' }}>
+                        <button type="button" className="an-btn-secondary" onClick={copyLetter} disabled={!letter.trim()}>
+                            <FiCopy aria-hidden="true" /> {copied === 'letter' ? 'Kopiert ✓' : 'Anschreiben kopieren'}
+                        </button>
+                    </div>
+                    <details style={{ marginTop: 8 }} open={!letter}>
+                        <summary className="an-muted" style={{ cursor: 'pointer' }}>Analyse &amp; Hinweise (Treffer, Lücken, Gesprächsvorbereitung)</summary>
+                        <textarea name="cover_analysis" rows={12} value={analysis} onChange={(e) => setAnalysis(e.target.value)} style={{ width: '100%', marginTop: 8 }} />
+                    </details>
+                </>
+            )}
+            {!(letter || subject || analysis) && (
+                <>
+                    <input type="hidden" name="cover_subject" value="" />
+                    <input type="hidden" name="cover_letter" value="" />
+                    <input type="hidden" name="cover_analysis" value="" />
+                </>
+            )}
+        </fieldset>
+    );
+}
