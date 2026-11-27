@@ -584,6 +584,11 @@ function migrate(database) {
     ensureColumn(database, 'shares', 'motivation', "TEXT NOT NULL DEFAULT ''");       // „Warum ihr" (1 Satz) → Fließtext
     ensureColumn(database, 'shares', 'mobility', "TEXT NOT NULL DEFAULT ''");         // Standort & Bereitschaft (optional)
     ensureColumn(database, 'shares', 'job_ref', "TEXT NOT NULL DEFAULT ''");          // Fundort/Referenz der Stelle (optional)
+    // Stellenanzeige als Klartext (Grundlage fürs Anschreiben; nie HTML).
+    ensureColumn(database, 'shares', 'job_text', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'job_text_url', "TEXT NOT NULL DEFAULT ''");     // Link zur Anzeige
+    ensureColumn(database, 'shares', 'job_text_source', "TEXT NOT NULL DEFAULT ''");  // ba|jsonld|html|manuell
+    ensureColumn(database, 'shares', 'job_text_at', "TEXT NOT NULL DEFAULT ''");      // YYYY-MM-DD des Einlesens
     // Optionale Zusatz-Elemente auf der Freigabe-Seite (je Freigabe an/aus).
     // Welche Stimmen erscheinen, wird pro Freigabe einzeln zugeordnet (Tabelle share_testimonials).
     ensureColumn(database, 'shares', 'show_showcase_cta', 'INTEGER NOT NULL DEFAULT 0');    // CTA zur Showcase zeigen

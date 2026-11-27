@@ -12,6 +12,7 @@ import { STATUS_LABELS, STATUS_ORDER } from '@/lib/applicationStatus';
 import ShareDocumentPicker from '@/components/analytics/ShareDocumentPicker';
 import ShareTestimonialPicker from '@/components/analytics/ShareTestimonialPicker';
 import SharePrivateRefPicker from '@/components/analytics/SharePrivateRefPicker';
+import ShareJobText from '@/components/analytics/ShareJobText';
 
 const trimmed = (x) => (x || '').toString().trim();
 
@@ -21,7 +22,7 @@ function todayPlus(days) {
     return d.toISOString().slice(0, 10);
 }
 
-export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [] }) {
+export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], radarUrl = '' }) {
     const [state, formAction, pending] = useActionState(action, { error: null, values: null });
     const v = state.values || share || {};
 
@@ -262,6 +263,8 @@ export default function ShareForm({ action, share, documents = [], testimonials 
                         <input name="job_ref" defaultValue={v.job_ref || ''} placeholder="Ihre Anzeige auf LinkedIn vom 20.07." /></label>
                 </div>
             </fieldset>
+
+            <ShareJobText values={v} shareId={share?.id || 0} radarUrl={radarUrl} formRef={formRef} />
 
             <label className="an-field">
                 <span>„Warum ihr“ – Passung in 1–2 Sätzen <span className="an-muted">(macht das Anschreiben individuell)</span></span>

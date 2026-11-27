@@ -446,6 +446,21 @@ export async function checkUrlStatus(rawUrl) {
     } finally { clearTimeout(t); }
 }
 
+// Einzelne Seite abrufen (z. B. eine Stellenanzeige auf der Firmen-Website):
+// robots-konform, eigener UA, Timeout + Größenlimit wie der Fingerprinter.
+export async function fetchPage(rawUrl) {
+    const n = normalizeUrl(rawUrl);
+    if (!n) return { ok: false, error: 'Ungültige URL.' };
+    if (!(await robotsAllowsRoot(n.origin))) return { ok: false, error: 'robots.txt verbietet den Zugriff.' };
+    try {
+        const r = await fetchText(n.url);
+        if (r.status >= 400) return { ok: false, status: r.status, error: `Seite antwortete ${r.status}.` };
+        return { ok: true, status: r.status, html: r.html, url: n.url };
+    } catch (e) {
+        return { ok: false, error: e.name === 'AbortError' ? 'Timeout' : 'nicht erreichbar' };
+    }
+}
+
 export async function scrapeCareerJobs(rawUrl) {
     const n = normalizeUrl(rawUrl);
     if (!n) return { ok: false, error: 'Ungültige Karriere-URL.' };

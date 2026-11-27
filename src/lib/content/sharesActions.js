@@ -12,6 +12,7 @@ import {
 import { sendOwnerMail } from '@/lib/mail';
 import { siteConfig } from '@/lib/seo';
 import { RATING_FACTORS } from '@/lib/applicationStatus';
+import { syncOpportunityJobText } from '@/lib/content/radarStore';
 
 // Server Actions für die Freigaben (Dokument-Sammlungen mit geheimem Link).
 
@@ -52,6 +53,10 @@ function parse(formData) {
         motivation: g('motivation'),
         mobility: g('mobility'),
         job_ref: g('job_ref'),
+        job_text: g('job_text'),
+        job_text_url: g('job_text_url'),
+        job_text_source: g('job_text_source'),
+        job_text_at: g('job_text_at'),
         show_showcase_cta: formData.get('show_showcase_cta') ? 1 : 0,
         testimonialIds: formData.getAll('testimonial_ids').map((v) => Number(v)).filter(Boolean),
         privateRefIds: formData.getAll('private_ref_ids').map((v) => Number(v)).filter(Boolean),
@@ -91,6 +96,7 @@ export async function updateShareAction(prevState, formData) {
     if (!data.title.trim()) return { error: 'Titel fehlt', values: { ...data, id } };
     if (data.documentIds.length === 0) return { error: 'Bitte mindestens ein Dokument auswählen.', values: { ...data, id } };
     updateShare(id, data);
+    syncOpportunityJobText(id, data.job_text);
     revalidate();
     // Nicht zur Liste springen — auf der Freigabe bleiben (mehrere Referenzen nacheinander).
     redirect(`/dashboard/dokumente/freigaben/${id}`);

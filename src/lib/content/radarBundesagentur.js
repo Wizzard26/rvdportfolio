@@ -1,6 +1,8 @@
 // Bundesagentur-für-Arbeit-Jobsuche (offizielle öffentliche API, dokumentiert bei
 // bundesAPI/jobsuche-api). Auth: Header X-API-Key: jobboerse-jobsuche. Endpoint v6.
 // Maßvoll nutzen (wenige Suchen) — die BA sieht massenhafte Auswertung kritisch.
+import { htmlToText } from './htmlText';
+
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
 const HEADERS = { 'X-API-Key': 'jobboerse-jobsuche', accept: 'application/json', 'accept-language': 'de-DE,de;q=0.9', 'user-agent': UA };
 const BASE = 'https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v6/jobs';
@@ -43,10 +45,9 @@ export async function fetchJobDetail(referenznummer) {
     if (!res.ok) return { ok: false, error: `Detail-API antwortete ${res.status}.` };
     let d;
     try { d = await res.json(); } catch { return { ok: false, error: 'Antwort nicht lesbar.' }; }
-    const beschreibung = String(d.stellenangebotsBeschreibung || '')
-        .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    const beschreibung = htmlToText(d.stellenangebotsBeschreibung || '');
     const verguetung = d.verguetungsangabe && d.verguetungsangabe !== 'KEINE_ANGABEN' ? d.verguetungsangabe : '';
-    return { ok: true, beschreibung: beschreibung.slice(0, 6000), verguetung, homeoffice: !!d.homeofficemoeglich, partner: d.allianzpartnerName || '' };
+    return { ok: true, beschreibung: beschreibung.slice(0, 15000), titel: String(d.stellenangebotsTitel || d.titel || '').trim(), arbeitgeber: String(d.arbeitgeber || '').trim(), verguetung, homeoffice: !!d.homeofficemoeglich, partner: d.allianzpartnerName || '' };
 }
 
 // Referenznummer aus einer BA-Jobdetail-URL (…/jobsuche/jobdetail/<refnr>).
