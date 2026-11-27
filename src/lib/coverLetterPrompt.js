@@ -124,11 +124,13 @@ export function buildCoverLetterPrompt(d = {}, options = {}) {
 3. Schreibe das vollständige Anschreiben (wird als PDF versendet).
 
 # Harte Regeln
+- Nutze nur die Angaben in DIESEM Prompt — kein Wissen aus früheren Unterhaltungen, Erinnerungen oder Projekten, auch wenn du etwas über René zu wissen glaubst. Was fehlt, gehört in die HINWEISE.
 - Verwende AUSSCHLIESSLICH Fakten aus PROFIL und FREIGABE-ECKDATEN. Erfinde nichts: keine Zahlen, Kunden, Projekte, Jahreszahlen, Zertifikate oder Technologien, die dort nicht stehen.
 - Ist eine Anforderung nicht belegt, behaupte sie nicht. Benenne sie in der ANALYSE als Lücke und in den HINWEISEN. Nur wenn das Profil eine plausible Brücke hergibt (verwandte Technik, Weiterbildung), darf sie ehrlich als solche formuliert werden.
-- Kein Gendern: generisches Maskulinum (z. B. „Entwickler“, „Kunden“), keine Sternchen, Doppelpunkte oder Paarformen. Stellentitel ohne „(m/w/d)“.
+- Kein Gendern: generisches Maskulinum (z. B. „Entwickler“, „Kunden“), keine Sternchen, Doppelpunkte oder Paarformen. Stellentitel ohne „(m/w/d)“. Das gilt auch, wenn Profil- oder Anzeigentexte gendern (z. B. „Kund:innen“) — dann umformulieren, nie übernehmen.
+- Übernimm auch keine Floskeln aus Profil- oder Anzeigentexten (siehe Verbotsliste unten), sondern formuliere die Sache neu.
 - Ansprache: ${ton}
-- Länge des Anschreibens: ${laenge}.
+- Länge des Anschreibens: ${laenge}; höchstens 5 Absätze zwischen Anrede und Grußformel — lieber zusammenfassen als viele Kurzabsätze. Eine Lücke nicht mit einem eigenen Rechtfertigungs-Absatz erklären.
 - Deutsche Rechtschreibung, Datum/Ort/Adressblock weglassen (macht René im Layout).
 
 # So soll das Anschreiben sein
@@ -143,7 +145,7 @@ ${fokus ? `\n# Schwerpunkt-Wunsch von René\n${fokus}\n` : ''}
 # Ausgabeformat (exakt so, nichts davor oder danach, keine Markdown-Formatierung im Anschreiben)
 === ANALYSE ===
 Ton der Anzeige: Du/Sie
-Ansprechpartner laut Anzeige: Name oder „keiner genannt“
+Ansprechpartner laut Anzeige: „Frau Vorname Nachname“ bzw. „Herr Vorname Nachname“ (Vorname nur, wenn genannt) oder „keiner genannt“
 Geforderte Angaben: z. B. Gehaltswunsch, Eintrittstermin, Kennziffer – oder „keine“
 Anforderungen (eine pro Zeile, Format: [Muss|Kann] Anforderung → Beleg aus dem Profil → ✓ belegt | ~ teilweise | ✗ Lücke)
 Firmenbezug für den Einstieg: was an dieser Firma/Stelle konkret anknüpfbar ist

@@ -38,6 +38,32 @@ function readForm(form) {
     return v;
 }
 
+// „Ansprechpartner laut Anzeige: Frau Gabriele Sebastian“ → { gender: 'frau', name: 'Sebastian' }
+// (Format der Freigabe: Anrede-Auswahl + Nachname → „Sehr geehrte Frau Sebastian“).
+function contactFromAnalysis(analysis) {
+    const line = (analysis || '').match(/^[\s*#-]*Ansprechpartner[^:\n]*:[\s*]*(.+)$/im)?.[1]?.trim() || '';
+    const clean = line.replace(/[„“"*]/g, '').replace(/\s*\(.*\)\s*$/, '').trim();
+    if (!clean || /keine?r?\b|nicht genannt|unbekannt|^[-–—]$/i.test(clean)) return null;
+    const m = clean.match(/^(Frau|Herr)\s+(.+)$/i);
+    if (m) {
+        // Titel bleiben Teil der Anrede („Sehr geehrter Herr Dr. Müller“), Vorname entfällt.
+        const titles = (m[2].match(/^((?:(?:Prof|Dr)\.\s*)+)/i)?.[1] || '').replace(/\s+/g, ' ').trim();
+        const parts = m[2].slice(titles.length).trim().split(/\s+/);
+        return { gender: m[1].toLowerCase(), name: [titles, parts[parts.length - 1]].filter(Boolean).join(' ') };
+    }
+    if (/^team\b/i.test(clean)) return { gender: 'team', name: '' };
+    return { gender: 'divers', name: clean };
+}
+
+// Felder, ohne die Claude Wünsche wie Teilzeit/Remote/Eintritt nicht berücksichtigen kann.
+function missingFacts(v) {
+    const miss = [];
+    if (!String(v.availability || '').trim()) miss.push('Verfügbarkeit');
+    if (!String(v.work_model || '').trim() && !String(v.employment_type || '').trim()) miss.push('Arbeitsmodell/Umfang');
+    if (!String(v.contact || '').trim()) miss.push('Ansprechpartner');
+    return miss;
+}
+
 export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }) {
     const [laenge, setLaenge] = useState('standard');
     const [ton, setTon] = useState('auto');
@@ -60,14 +86,19 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
     const makePrompt = () => {
         setPromptMsg(null);
         startTransition(async () => {
-            const res = await buildCoverLetterPromptAction(readForm(formRef?.current), { laenge, ton, fokus, shareUrl });
+            const formValues = readForm(formRef?.current);
+            const res = await buildCoverLetterPromptAction(formValues, { laenge, ton, fokus, shareUrl });
             if (!res.ok) { setPromptMsg({ ok: false, text: res.error }); return; }
             setPrompt(res.prompt);
             // Erst rendern lassen, damit der Fallback das Textfeld markieren kann.
             await new Promise((r) => setTimeout(r, 0));
             const ok = await copyText(res.prompt, promptRef.current);
+            const miss = missingFacts(formValues);
+            const note = miss.length
+                ? ` Hinweis: ${miss.join(', ')} ${miss.length > 1 ? 'sind' : 'ist'} in der Freigabe leer — ${miss.includes('Ansprechpartner') && miss.length === 1 ? 'Claude sucht ihn in der Anzeige.' : 'dann erwähnt das Anschreiben z. B. Teilzeit- oder Remote-Wünsche nicht. Ggf. erst ausfüllen und neu erzeugen.'}`
+                : '';
             setPromptMsg(ok
-                ? { ok: true, text: `Prompt kopiert (${res.prompt.length.toLocaleString('de-DE')} Zeichen). Jetzt in Claude.ai einfügen und die Antwort unten zurückkopieren.` }
+                ? { ok: true, text: `Prompt kopiert (${res.prompt.length.toLocaleString('de-DE')} Zeichen). Jetzt in Claude.ai einfügen und die Antwort unten zurückkopieren.${note}` }
                 : { ok: false, text: 'Kopieren nicht möglich — bitte den Prompt in der Vorschau markieren und von Hand kopieren.' });
         });
     };
@@ -79,14 +110,23 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
             setAnswerMsg({ ok: false, text: `In der Antwort fehlen Abschnitte: ${missing.join(', ')}. Bitte die komplette Antwort mit den „=== … ===“-Markierungen einfügen.` });
             return;
         }
-        const motivation = formRef?.current?.elements?.motivation;
-        if (motivation) motivation.value = parts.WARUM_IHR;
+        const el = formRef?.current?.elements;
+        if (el?.motivation) el.motivation.value = parts.WARUM_IHR;
+        // Ansprechpartner aus der Anzeige übernehmen — nur, wenn das Feld noch leer ist.
+        let contactNote = '';
+        const found = contactFromAnalysis(parts.ANALYSE);
+        if (found && el?.contact && !el.contact.value.trim() && !el.contact_gender?.value) {
+            el.contact.value = found.name;
+            if (el.contact_gender) el.contact_gender.value = found.gender;
+            contactNote = found.gender === 'team' ? ' Anrede auf „An das Team“ gesetzt.'
+                : ` Ansprechpartner übernommen: ${found.gender === 'frau' ? 'Frau ' : found.gender === 'herr' ? 'Herr ' : ''}${found.name}.`;
+        }
         setSubject(parts.BETREFF.split('\n')[0].trim());
         setLetter(parts.ANSCHREIBEN);
         setAnalysis([parts.ANALYSE, parts.HINWEISE && `Hinweise:\n${parts.HINWEISE}`].filter(Boolean).join('\n\n'));
         setCoverAt(today());
         setAnswer('');
-        setAnswerMsg({ ok: true, text: '„Warum ihr“ ausgefüllt, Betreff und Anschreiben unten übernommen. Bitte prüfen und die Freigabe speichern. Tipp: „Text aus Firmendaten erzeugen“ beim Seitentext baut ihn mit dem neuen „Warum ihr“ neu auf.' });
+        setAnswerMsg({ ok: true, text: `„Warum ihr“ ausgefüllt, Betreff und Anschreiben unten übernommen.${contactNote} Bitte prüfen und die Freigabe speichern. Tipp: „Text aus Firmendaten erzeugen“ beim Seitentext baut ihn mit dem neuen „Warum ihr“ neu auf.` });
     };
 
     const copyLetter = async () => {
