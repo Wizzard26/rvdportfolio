@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useActionState, useRef, useState } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
 import {
@@ -28,6 +28,12 @@ export default function ShareForm({ action, share, documents = [], testimonials 
     const v = state.values || share || {};
 
     const formRef = useRef(null);
+    const bottomErrorRef = useRef(null);
+    // Validierungsfehler sichtbar machen: Der Speichern-Button sitzt am Ende des
+    // langen Formulars, die Meldung oben würde sonst leicht übersehen.
+    useEffect(() => {
+        if (state.error) bottomErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [state]);
     const messageRef = useRef(null);
     const availabilityRef = useRef(null);
     const expiresRef = useRef(null);
@@ -358,6 +364,11 @@ export default function ShareForm({ action, share, documents = [], testimonials 
                 <span>Aktiv – Link funktioniert (ohne Haken: gesperrt/widerrufen)</span>
             </label>
 
+            {state.error && (
+                <p ref={bottomErrorRef} className="an-form-error" role="alert">
+                    Nicht gespeichert: {state.error} Deine Eingaben sind noch da — bitte korrigieren und erneut speichern.
+                </p>
+            )}
             <div className="an-form-actions">
                 <button type="submit" className="an-btn-primary" disabled={pending}>{pending ? 'Speichern …' : 'Speichern'}</button>
                 <Link href="/dashboard/freigaben" className="an-btn-secondary">Abbrechen</Link>
