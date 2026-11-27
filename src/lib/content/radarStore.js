@@ -1,5 +1,6 @@
 import { getContentDb } from './db';
 import { createShare } from './sharesStore';
+import { applyShareDefaults } from './shareDefaults';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -542,7 +543,7 @@ export function createShareFromOpportunity(oppId) {
         }
     }
 
-    const { id, token } = createShare({
+    const { id, token } = createShare(applyShareDefaults({
         title,
         purpose,
         company: firma,
@@ -556,17 +557,24 @@ export function createShareFromOpportunity(oppId) {
         motivation,
         website: company.domain ? `https://${company.domain}` : '',
         email: contact.email || '',
-        job_ref: opp.quell_url || '',
+        // Fundort lesbar fürs Anschreiben; der Link selbst steht in job_text_url.
+        job_ref: opp.quell_url ? jobRefLabel(opp) : '',
         job_text_url: opp.quell_url || '',
         job_text: opp.beschreibung || '',
         job_text_source: opp.beschreibung ? (opp.ba_refnr ? 'ba' : 'manuell') : '',
         job_text_at: opp.beschreibung ? new Date(opp.updated_at || Date.now()).toISOString().slice(0, 10) : '',
         status: 'offen',
         is_active: 1,
-    });
+    }));
 
     db.prepare('UPDATE radar_opportunities SET share_id = ?, updated_at = ? WHERE id = ?').run(id, Date.now(), Number(oppId));
     return { id, token, existing: false };
+}
+
+function jobRefLabel(opp) {
+    if (opp.ba_refnr || /arbeitsagentur\.de/i.test(opp.quell_url || '')) return 'Ihre Stellenanzeige in der Jobbörse der Bundesagentur für Arbeit';
+    if (opp.quelle === 'karriereseite') return 'Ihre Stellenanzeige auf Ihrer Karriereseite';
+    return 'Ihre Stellenanzeige';
 }
 
 // Zur Freigabe gehörende Radar-Chance + Firma (für den Stellentext-Abruf).

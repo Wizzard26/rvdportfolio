@@ -3,7 +3,8 @@
 import { useRef, useState, useTransition } from 'react';
 import { FiCheck, FiClipboard, FiCopy, FiExternalLink } from 'react-icons/fi';
 import { buildCoverLetterPromptAction } from '@/lib/content/jobTextActions';
-import { ANSWER_SECTIONS, parseCoverLetterAnswer } from '@/lib/coverLetterParse';
+import { REQUIRED_SECTIONS, parseCoverLetterAnswer } from '@/lib/coverLetterParse';
+import { buildShareText } from '@/lib/shareTemplate';
 
 // Anschreiben-Assistent ohne KI-API: (1) Prompt aus Stellentext + Eckdaten +
 // Profil erzeugen und kopieren, (2) in Claude.ai einfügen, (3) die Antwort hier
@@ -105,13 +106,23 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
 
     const applyAnswer = () => {
         const parts = parseCoverLetterAnswer(answer);
-        const missing = ANSWER_SECTIONS.filter((s) => s !== 'HINWEISE' && !parts[s]);
+        const missing = REQUIRED_SECTIONS.filter((s) => !parts[s]);
         if (missing.length) {
             setAnswerMsg({ ok: false, text: `In der Antwort fehlen Abschnitte: ${missing.join(', ')}. Bitte die komplette Antwort mit den „=== … ===“-Markierungen einfügen.` });
             return;
         }
         const el = formRef?.current?.elements;
-        if (el?.motivation) el.motivation.value = parts.WARUM_IHR;
+        // Seitentext nur neu bauen, wenn er leer ist oder noch dem unveränderten
+        // Baustein-Text entspricht — selbst Geschriebenes bleibt unangetastet.
+        const templateOf = () => buildShareText({
+            purpose: el?.purpose?.value, company: el?.company?.value, contact: el?.contact?.value,
+            contact_gender: el?.contact_gender?.value, position: el?.position?.value,
+            motivation: el?.motivation?.value, job_ref: el?.job_ref?.value,
+        });
+        const msgBefore = (el?.message?.value || '').trim();
+        const messageIsTemplate = !msgBefore || msgBefore === templateOf().trim();
+        const filled = [];
+        if (el?.motivation) { el.motivation.value = parts.WARUM_IHR; filled.push('„Warum ihr“'); }
         // Ansprechpartner aus der Anzeige übernehmen — nur, wenn das Feld noch leer ist.
         let contactNote = '';
         const found = contactFromAnalysis(parts.ANALYSE);
@@ -121,12 +132,26 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
             contactNote = found.gender === 'team' ? ' Anrede auf „An das Team“ gesetzt.'
                 : ` Ansprechpartner übernommen: ${found.gender === 'frau' ? 'Frau ' : found.gender === 'herr' ? 'Herr ' : ''}${found.name}.`;
         }
+        // Keyfacts: nur leere Felder füllen.
+        if (parts.SKILLS && el?.skills && !el.skills.value.trim()) {
+            el.skills.value = parts.SKILLS.split(/[\n,;]+/).map((s) => s.replace(/^[-•*\s]+/, '').trim()).filter(Boolean).slice(0, 10).join('\n');
+            filled.push('Kern-Skills');
+        }
+        if (parts.HIGHLIGHTS && el?.highlights && !el.highlights.value.trim()) {
+            el.highlights.value = parts.HIGHLIGHTS.split('\n').map((s) => s.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 5).join('\n');
+            filled.push('Besonderheiten');
+        }
+        let messageNote = '';
+        if (el?.message) {
+            if (messageIsTemplate) { el.message.value = templateOf(); filled.push('Seitentext'); }
+            else messageNote = ' Den Seitentext hast du selbst angepasst — er bleibt unverändert („Text aus Firmendaten erzeugen“ baut ihn bei Bedarf neu).';
+        }
         setSubject(parts.BETREFF.split('\n')[0].trim());
         setLetter(parts.ANSCHREIBEN);
         setAnalysis([parts.ANALYSE, parts.HINWEISE && `Hinweise:\n${parts.HINWEISE}`].filter(Boolean).join('\n\n'));
         setCoverAt(today());
         setAnswer('');
-        setAnswerMsg({ ok: true, text: `„Warum ihr“ ausgefüllt, Betreff und Anschreiben unten übernommen.${contactNote} Bitte prüfen und die Freigabe speichern. Tipp: „Text aus Firmendaten erzeugen“ beim Seitentext baut ihn mit dem neuen „Warum ihr“ neu auf.` });
+        setAnswerMsg({ ok: true, text: `Übernommen: ${filled.join(', ')}, Betreff und Anschreiben.${contactNote}${messageNote} Bitte prüfen und die Freigabe speichern.` });
     };
 
     const copyLetter = async () => {

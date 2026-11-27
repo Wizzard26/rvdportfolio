@@ -6,6 +6,7 @@ import { createShareAction } from '@/lib/content/sharesActions';
 import { getDocuments } from '@/lib/content/documentsStore';
 import { getActiveTestimonials } from '@/lib/content/testimonialsStore';
 import { getActivePrivateRefs } from '@/lib/content/privateRefsStore';
+import { getShareDefaults, applyShareDefaults } from '@/lib/content/shareDefaults';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ export default async function NewShare() {
     const documents = getDocuments();
     const testimonials = getActiveTestimonials();
     const privateRefs = getActivePrivateRefs();
+    const defaults = getShareDefaults();
     return (
         <div className="an-dashboard">
             <div className="an-head">
@@ -23,7 +25,8 @@ export default async function NewShare() {
                 </div>
             </div>
             <section className="an-card an-card-form">
-                <ShareForm action={createShareAction} documents={documents} testimonials={testimonials} privateRefs={privateRefs} />
+                <ShareForm action={createShareAction} documents={documents} testimonials={testimonials} privateRefs={privateRefs}
+                           initial={applyShareDefaults({}, defaults)} defaults={defaults} />
             </section>
         </div>
     );

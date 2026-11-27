@@ -14,6 +14,7 @@ import ShareTestimonialPicker from '@/components/analytics/ShareTestimonialPicke
 import SharePrivateRefPicker from '@/components/analytics/SharePrivateRefPicker';
 import ShareJobText from '@/components/analytics/ShareJobText';
 import ShareCoverLetter from '@/components/analytics/ShareCoverLetter';
+import ShareDefaultsBox from '@/components/analytics/ShareDefaultsBox';
 
 const trimmed = (x) => (x || '').toString().trim();
 
@@ -23,9 +24,9 @@ function todayPlus(days) {
     return d.toISOString().slice(0, 10);
 }
 
-export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], radarUrl = '', shareUrl = '' }) {
+export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], radarUrl = '', shareUrl = '', initial = null, defaults = null }) {
     const [state, formAction, pending] = useActionState(action, { error: null, values: null });
-    const v = state.values || share || {};
+    const v = state.values || share || initial || {};
 
     const formRef = useRef(null);
     const bottomErrorRef = useRef(null);
@@ -363,6 +364,8 @@ export default function ShareForm({ action, share, documents = [], testimonials 
                 <input type="checkbox" name="is_active" defaultChecked={share ? !!v.is_active : true} />
                 <span>Aktiv – Link funktioniert (ohne Haken: gesperrt/widerrufen)</span>
             </label>
+
+            <ShareDefaultsBox formRef={formRef} defaults={defaults} />
 
             {state.error && (
                 <p ref={bottomErrorRef} className="an-form-error" role="alert">

@@ -1,7 +1,9 @@
 // Antwort-Format des Anschreiben-Prompts (siehe coverLetterPrompt.js). Eigenes
 // Modul ohne DB-Zugriff, damit es auch im Browser (Admin-Formular) läuft.
 
-export const ANSWER_SECTIONS = ['ANALYSE', 'WARUM_IHR', 'BETREFF', 'ANSCHREIBEN', 'HINWEISE'];
+export const ANSWER_SECTIONS = ['ANALYSE', 'WARUM_IHR', 'SKILLS', 'HIGHLIGHTS', 'BETREFF', 'ANSCHREIBEN', 'HINWEISE'];
+// Pflicht beim Übernehmen; SKILLS/HIGHLIGHTS/HINWEISE sind optional (ältere Antworten).
+export const REQUIRED_SECTIONS = ['ANALYSE', 'WARUM_IHR', 'BETREFF', 'ANSCHREIBEN'];
 
 // Antwort aus Claude.ai → { ANALYSE, WARUM_IHR, BETREFF, ANSCHREIBEN, HINWEISE }.
 // Tolerant gegenüber Markdown-Fett/Rauten um die Marker.

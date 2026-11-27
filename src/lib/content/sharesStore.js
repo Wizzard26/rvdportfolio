@@ -171,6 +171,13 @@ export function updateShare(id, data) {
     if (f.sent_at && (!before || !before.sent_at)) logEvent(db, id, 'sent', f.sent_at);
 }
 
+// Nur den Stellentext setzen (z. B. automatisch beim Anlegen aus dem Radar).
+export function setShareJobText(id, { text = '', url = '', source = '', at = '' } = {}) {
+    const f = fields({ job_text: text, job_text_url: url, job_text_source: source, job_text_at: at });
+    getContentDb().prepare('UPDATE shares SET job_text=?, job_text_url=?, job_text_source=?, job_text_at=?, updated_at=? WHERE id=?')
+        .run(f.job_text, f.job_text_url, f.job_text_source, f.job_text_at, Date.now(), Number(id));
+}
+
 // Nachricht von René an den Arbeitgeber (Teil des Gesprächsverlaufs).
 export function addOwnerMessage(shareId, body) {
     const text = (body || '').toString().trim();

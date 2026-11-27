@@ -194,7 +194,8 @@ function salutation(gender, contact, company) {
 export function buildShareText(data = {}) {
     const purpose = data.purpose;
     const company = trim(data.company);
-    const position = trim(data.position);
+    // Im Fließtext ohne „(m/w/d)“-Zusatz — der gehört in die Anzeige, nicht ins Anschreiben.
+    const position = trim(data.position).replace(/\s*\((?:[mwdfxi]\s*[/|,]\s*)+[mwdfxi*]\)\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
     const motivation = trim(data.motivation);
     const jobRef = trim(data.job_ref);
 
@@ -208,7 +209,9 @@ export function buildShareText(data = {}) {
     } else if (purpose === 'sonstiges') {
         paras.push(`anbei stelle ich Ihnen${company ? ` für ${company}` : ''} die folgenden Dokumente bereit.`);
     } else {
-        const bezug = jobRef ? `mit Bezug auf ${jobRef} ` : '';
+        // Eine nackte URL liest sich im Anschreiben schlecht → neutral umschreiben.
+        const ref = /^https?:\/\//i.test(jobRef) ? 'Ihre Stellenanzeige' : jobRef;
+        const bezug = ref ? `mit Bezug auf ${ref} ` : '';
         paras.push(`${bezug}bewerbe ich mich${posAls}${beiFirma}.`);
     }
 

@@ -14,7 +14,10 @@ import {
     importJobPostings, getOpportunity, setOpportunityDescription, setArbeitgeberInfo,
     verwerfenCompany, toggleMerk, reorderMerkliste, mergeCompanies,
     getCompaniesForStellenCheck, countCompaniesForStellenCheck, getStellenCheckOpps, applyStellenCheck,
+    getRadarContextForShare, syncOpportunityJobText,
 } from '@/lib/content/radarStore';
+import { getShare, setShareJobText } from '@/lib/content/sharesStore';
+import { fetchJobText } from '@/lib/content/jobText';
 import { checkCompanyJobs } from '@/lib/content/radarStellenCheck';
 import { fingerprintUrl, scrapeCareerJobs } from '@/lib/content/radarFingerprint';
 import { ccDetect } from '@/lib/content/radarCommonCrawl';
@@ -353,6 +356,18 @@ export async function scrapeCareerJobsAction(prevState, formData) {
 
 // One-Click: Chance → vorbefüllte Freigabe (Anschreiben + Token-Link) und direkt
 // zur Freigabe-Bearbeitung springen, wo René sie feinschleift und teilt.
+async function autoFetchJobText(shareId) {
+    try {
+        const share = getShare(shareId);
+        const ctx = getRadarContextForShare(shareId);
+        if (!share || share.job_text || !ctx?.quell_url) return;
+        const r = await fetchJobText({ url: ctx.quell_url, companyDomains: [share.website, ctx.domain, ctx.karriere_url].filter(Boolean), title: ctx.titel });
+        if (!r.ok) return;
+        setShareJobText(shareId, { text: r.text, url: r.url, source: r.source, at: new Date().toISOString().slice(0, 10) });
+        syncOpportunityJobText(shareId, r.text);
+    } catch { /* Einlesen ist Komfort — die Freigabe entsteht trotzdem */ }
+}
+
 export async function createFreigabeFromOpportunityAction(formData) {
     await requireAdmin();
     const oppId = Number(formData.get('id'));
@@ -360,6 +375,9 @@ export async function createFreigabeFromOpportunityAction(formData) {
     const res = createShareFromOpportunity(oppId);
     revalidatePath(`/dashboard/radar/${companyId}`);
     if (!res) redirect(`/dashboard/radar/${companyId}`);
+    // Neue Freigabe ohne Stellentext → gleich einlesen (BA-API / Firmen-Website;
+    // Portale nie). Scheitert es, bleibt der Link zum manuellen Einlesen stehen.
+    if (!res.existing) await autoFetchJobText(res.id);
     redirect(`/dashboard/dokumente/freigaben/${res.id}`);
 }
 

@@ -121,7 +121,8 @@ export function buildCoverLetterPrompt(d = {}, options = {}) {
 # Aufgabe
 1. Analysiere die Stellenanzeige und gleiche sie mit Renés Profil ab.
 2. Schreibe einen kurzen „Warum diese Firma“-Absatz für seine persönliche Bewerbungsseite.
-3. Schreibe das vollständige Anschreiben (wird als PDF versendet).
+3. Wähle die passenden Kern-Skills und 3 Besonderheiten für die Keyfacts-Karte der Bewerbungsseite.
+4. Schreibe das vollständige Anschreiben (wird als PDF versendet).
 
 # Harte Regeln
 - Nutze nur die Angaben in DIESEM Prompt — kein Wissen aus früheren Unterhaltungen, Erinnerungen oder Projekten, auch wenn du etwas über René zu wissen glaubst. Was fehlt, gehört in die HINWEISE.
@@ -152,6 +153,10 @@ Anforderungen (eine pro Zeile, Format: [Muss|Kann] Anforderung → Beleg aus dem
 Firmenbezug für den Einstieg: was an dieser Firma/Stelle konkret anknüpfbar ist
 === WARUM_IHR ===
 1–2 Sätze in Ich-Form, konkret auf diese Firma bezogen (erscheint auf Renés Bewerbungsseite unter der Anrede, ohne Anrede und Gruß).
+=== SKILLS ===
+5–8 Kern-Skills aus dem PROFIL, die für diese Stelle am wichtigsten sind, kommagetrennt in EINER Zeile (z. B. „Shopware 6, PHP, Symfony, Vue.js, Twig“). Nur Skills, die im Profil stehen.
+=== HIGHLIGHTS ===
+Genau 3 Zeilen ohne Aufzählungszeichen, je höchstens 90 Zeichen: was René für genau diese Stelle besonders macht, konkret und mit Fakt aus dem Profil (z. B. „Eigenes Shopware-6-Plugin Calculator Builder mit Formel-Engine entwickelt“).
 === BETREFF ===
 Eine Zeile, z. B. „Bewerbung als Shopware-Entwickler – Kennziffer 123“ (Kennziffer nur, wenn vorhanden).
 === ANSCHREIBEN ===
