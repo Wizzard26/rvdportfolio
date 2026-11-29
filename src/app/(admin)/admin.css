@@ -629,6 +629,7 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
 .an-appstatus--good { color: #1c7a43; background: rgba(63,157,90,0.14); border-color: rgba(63,157,90,0.38); }
 .an-appstatus--bad  { color: #a21f37; background: rgba(214,69,69,0.13); border-color: rgba(214,69,69,0.38); }
 .an-appstatus--info { color: #1f5a8b; background: rgba(31,111,178,0.13); border-color: rgba(31,111,178,0.36); }
+.an-appstatus--warn { color: #8a5a12; background: rgba(183,121,31,0.13); border-color: rgba(183,121,31,0.38); }
 .an-appstatus--offen{ color: var(--adm-ink-muted, #667); background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.14); }
 .an-nachfass {
     display: inline-flex; align-items: center; gap: 4px; margin-left: 8px;
@@ -797,3 +798,8 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
 }
 .an-sf-card p.an-muted { font-size: 14px; margin: 0; }
 .an-sf-card .an-days-input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--adm-border); border-radius: 6px; width: 90px; }
+.an-sf-card [hidden] { display: none !important; }
+.an-sf-substatus { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: #f5f8f9; border: 1px solid var(--adm-border); border-radius: 8px; }
+.an-sf-sublabel { font-size: 13px; color: var(--adm-ink-soft); }
+.an-sf-substatus .an-inline-days { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.an-sf-substatus .an-date-input { flex: 1 1 150px; }

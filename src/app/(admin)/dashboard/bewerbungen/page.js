@@ -2,7 +2,7 @@ import { requireAdminPage } from '@/lib/adminAuth';
 import Link from 'next/link';
 import { FiEdit2, FiEye, FiDownload, FiClock, FiExternalLink, FiMessageCircle } from 'react-icons/fi';
 import { getApplications, getApplicationStats, getRatingSummary } from '@/lib/content/sharesStore';
-import { STATUS_LABELS, STATUS_TONE } from '@/lib/applicationStatus';
+import { STATUS_LABELS, STATUS_TONE, DONE_STATUS } from '@/lib/applicationStatus';
 import StatTile from '@/components/analytics/StatTile';
 import RatingSummary from '@/components/analytics/RatingSummary';
 
@@ -24,19 +24,24 @@ function daysSince(iso) {
 
 // Status-Badge inkl. Sonderfälle geschlossen/abgelaufen.
 function badge(app) {
+    // Abgeschlossene Status (z. B. „Keine Rückmeldung“ sperrt den Link) behalten ihr Label.
+    if (DONE_STATUS.includes(app.status)) return { label: STATUS_LABELS[app.status], tone: STATUS_TONE[app.status] };
     if (app.expired) return { label: 'Abgelaufen', tone: 'offen' };
     if (!app.is_active) return { label: 'Geschlossen', tone: 'offen' };
     return { label: STATUS_LABELS[app.status] || STATUS_LABELS.offen, tone: STATUS_TONE[app.status] || 'offen' };
 }
 
-// Ist bei laufenden Bewerbungen ein Nachfassen fällig? (nicht, wenn der
-// Arbeitgeber bereits reagiert hat)
+// Ist bei laufenden Bewerbungen ein Nachfassen fällig? Eine gesetzte Wiedervorlage
+// gilt immer (z. B. nach „Warte auf Feedback“), die 14-Tage-Regel nur ohne Reaktion.
 function nachfass(app) {
-    if (!app.running || app.engaged) return null;
-    if (app.followup_at && app.followup_at <= today()) return 'Wiedervorlage fällig';
-    if ((app.status || 'offen') === 'offen') {
+    if (!app.running) return null;
+    if (app.followup_at && app.followup_at <= today()) {
+        return app.status === 'warte_feedback' ? 'Feedback überfällig – nachfassen' : 'Wiedervorlage fällig';
+    }
+    if (app.engaged) return null;
+    if ((app.status || 'offen') === 'offen' || app.status === 'nachgefasst') {
         const d = daysSince(app.sent_at || null);
-        if (d != null && d >= NACHFASS_TAGE) return `seit ${d} Tagen ohne Antwort`;
+        if (app.status !== 'nachgefasst' && d != null && d >= NACHFASS_TAGE) return `seit ${d} Tagen ohne Antwort`;
     }
     return null;
 }
@@ -67,7 +72,10 @@ function Row({ app }) {
                     {app.position && <>{app.position} · </>}
                     {app.sent_at ? <>zugestellt {fmtDate(app.sent_at)}</> : <span className="an-muted">noch nicht zugestellt</span>}
                     {app.status === 'gespraech' && app.interview_at && <> · Gespräch {fmtDate(app.interview_at)} {app.interview_at.slice(11, 16)} Uhr</>}
-                    {app.decision_date && (app.status === 'zusage' || app.status === 'absage') && <> · Entscheidung {fmtDate(app.decision_date)}</>}
+                    {app.status === 'warte_feedback' && app.feedback_expected_at && <> · Rückmeldung erwartet bis {fmtDate(app.feedback_expected_at)}</>}
+                    {app.status === 'nachgefasst' && app.followed_up_at && <> · nachgefasst {fmtDate(app.followed_up_at)}</>}
+                    {app.followup_at && app.running && app.followup_at > today() && <> · Wiedervorlage {fmtDate(app.followup_at)}</>}
+                    {app.decision_date && DONE_STATUS.includes(app.status) && <> · {app.status === 'keine_rueckmeldung' ? 'abgeschlossen' : 'Entscheidung'} {fmtDate(app.decision_date)}</>}
                     {' · '}<Signal app={app} />
                 </div>
             </div>
@@ -84,9 +92,9 @@ export default async function ApplicationsAdmin() {
     const apps = getApplications();
     const stats = getApplicationStats();
     const ratings = getRatingSummary();
-    const offen = apps.filter((a) => a.running && (a.status || 'offen') === 'offen' && !a.engaged)
-        .sort((a, b) => (nachfass(b) ? 1 : 0) - (nachfass(a) ? 1 : 0)); // Nachfass-Fälle oben
-    const inProgress = apps.filter((a) => a.running && !((a.status || 'offen') === 'offen' && !a.engaged));
+    const overdueFirst = (a, b) => (nachfass(b) ? 1 : 0) - (nachfass(a) ? 1 : 0); // Nachfass-Fälle oben
+    const offen = apps.filter((a) => a.running && !a.engaged).sort(overdueFirst);
+    const inProgress = apps.filter((a) => a.running && a.engaged).sort(overdueFirst);
     const abgeschlossen = apps.filter((a) => !a.running);
 
     return (
@@ -101,7 +109,7 @@ export default async function ApplicationsAdmin() {
             <div className="an-tiles">
                 <StatTile label="Laufend" value={stats.laufend} hint={`${stats.total} gesamt`} />
                 <StatTile label="Zusagen" value={stats.zusagen} />
-                <StatTile label="Absagen" value={stats.absagen} />
+                <StatTile label="Absagen" value={stats.absagen} hint={stats.ohneRueckmeldung ? `davon ${stats.ohneRueckmeldung} ohne Rückmeldung` : undefined} />
                 <StatTile label="Rücklaufquote" value={`${stats.responseRate}%`}
                           hint={stats.avgResponseDays != null ? `ø Antwort in ${stats.avgResponseDays} Tagen` : 'Antworten / gesamt'} />
             </div>

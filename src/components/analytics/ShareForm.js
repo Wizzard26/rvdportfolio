@@ -8,7 +8,7 @@ import {
     EMPLOYMENT_LABELS, WORK_MODEL_LABELS, SALARY_PERIOD_LABELS,
     SALARY_BASIS_LABELS, DEFAULT_FULLTIME_HOURS, MAX_SALARY_TIERS, salaryText, salaryProRataText, salaryTierLines,
 } from '@/lib/shareTemplate';
-import { STATUS_LABELS, STATUS_ORDER } from '@/lib/applicationStatus';
+import { STATUS_LABELS, STATUS_ORDER, DONE_STATUS } from '@/lib/applicationStatus';
 import ShareDocumentPicker from '@/components/analytics/ShareDocumentPicker';
 import ShareTestimonialPicker from '@/components/analytics/ShareTestimonialPicker';
 import SharePrivateRefPicker from '@/components/analytics/SharePrivateRefPicker';
@@ -40,6 +40,38 @@ function todayPlus(days) {
     d.setDate(d.getDate() + (Number(days) || 0));
     return d.toISOString().slice(0, 10);
 }
+
+// Lokale Datumsrechnung (YYYY-MM-DD, ohne UTC-Versatz).
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fromIso = (iso) => new Date(`${iso}T12:00:00`);
+function addDays(iso, days) {
+    const d = fromIso(iso);
+    d.setDate(d.getDate() + days);
+    return isoLocal(d);
+}
+function addWorkdays(iso, days) {
+    const d = fromIso(iso);
+    while (days > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) days -= 1; }
+    return isoLocal(d);
+}
+// Freitag dieser (offset 0) bzw. der nächsten Kalenderwoche (offset 1, Woche Mo–So).
+// Ist der Freitag dieser Woche schon vorbei (Sa/So), gilt der kommende.
+function fridayOf(offset) {
+    const d = new Date();
+    const mon0 = (d.getDay() + 6) % 7; // Mo = 0 … So = 6
+    let toFri = 4 - mon0 + offset * 7;
+    if (toFri < 0) toFri += 7;
+    d.setDate(d.getDate() + toFri);
+    return isoLocal(d);
+}
+// Angekündigte Rückmeldung → erwartetes Datum (Wiedervorlage = 2 Werktage danach).
+const FEEDBACK_SPANS = [
+    { label: 'diese Woche', note: 'Melden sich noch diese Woche', date: () => fridayOf(0) },
+    { label: 'nächste Woche', note: 'Melden sich nächste Woche', date: () => fridayOf(1) },
+    { label: 'in 2 Wochen', note: 'Melden sich in ca. 2 Wochen', date: () => addDays(isoLocal(new Date()), 14) },
+    { label: 'in 3 Wochen', note: 'Melden sich in ca. 3 Wochen', date: () => addDays(isoLocal(new Date()), 21) },
+    { label: 'Ende des Monats', note: 'Melden sich bis Monatsende', date: () => { const d = new Date(); return isoLocal(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); } },
+];
 
 export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], radarUrl = '', shareUrl = '', previewPath = '', initial = null, defaults = null }) {
     const [state, formAction, pending] = useActionState(action, { error: null, values: null });
@@ -209,6 +241,40 @@ export default function ShareForm({ action, share, documents = [], testimonials 
         const t = e.target.closest?.('[data-tab]')?.dataset.tab;
         if (t && !dirty[t]) setDirty((d) => ({ ...d, [t]: true }));
         if (saved) setSaved(false);
+    };
+
+    // Status-Helfer: Wiedervorlage aus angekündigter Rückmeldung / Nachfassen ableiten.
+    const setFollowup = (iso) => {
+        const el = formRef.current?.elements;
+        if (el?.followup_at) el.followup_at.value = iso;
+    };
+    const setFeedbackSpan = (sp) => {
+        const el = formRef.current?.elements;
+        if (!el) return;
+        const date = sp.date();
+        el.feedback_expected_at.value = date;
+        if (!el.feedback_expected_note.value.trim()) el.feedback_expected_note.value = sp.note;
+        setFollowup(addWorkdays(date, 2));
+        markDirty(['verlauf']);
+    };
+    const followedUpToday = () => {
+        const el = formRef.current?.elements;
+        if (!el) return;
+        const today = isoLocal(new Date());
+        el.followed_up_at.value = today;
+        setFollowup(addDays(today, 7));
+        markDirty(['verlauf']);
+    };
+    // „Keine Rückmeldung“ schließt die Bewerbung: Link sperren, Abschlussdatum setzen
+    // (der Server erzwingt beides ebenfalls).
+    const changeStatus = (next) => {
+        setStatus(next);
+        const el = formRef.current?.elements;
+        if (next === 'keine_rueckmeldung' && el) {
+            if (el.is_active) el.is_active.checked = false;
+            if (el.decision_date && !el.decision_date.value) el.decision_date.value = isoLocal(new Date());
+            markDirty(['verlauf', 'zugang']);
+        }
     };
 
     const setAvailability = (text) => { if (availabilityRef.current) availabilityRef.current.value = text; };
@@ -489,30 +555,68 @@ export default function ShareForm({ action, share, documents = [], testimonials 
             <div {...panel('verlauf')}>
                 <ShareFormCard title="Bewerbungsstatus" kind="intern">
                 <label className="an-field"><span>Status im Bewerbungsprozess</span>
-                    <select name="status" value={status} onChange={(e) => setStatus(e.target.value)}>
+                    <select name="status" value={status} onChange={(e) => changeStatus(e.target.value)}>
                         {STATUS_ORDER.map((k) => <option key={k} value={k}>{STATUS_LABELS[k]}</option>)}
                     </select>
                 </label>
 
-                {status === 'gespraech' && (
-                    <>
-                        <div className="an-field-row">
-                            <label className="an-field"><span>Gesprächstermin (Datum &amp; Uhrzeit)</span>
-                                <input type="datetime-local" name="interview_at" defaultValue={v.interview_at || ''} /></label>
-                            <label className="an-field"><span>Ansprechpartner:in im Gespräch</span>
-                                <input name="interview_contact" defaultValue={v.interview_contact || ''} placeholder="Herr Schmidt" /></label>
-                        </div>
-                        <label className="an-field"><span>Weitere beteiligte Personen</span>
-                            <input name="interview_people" defaultValue={v.interview_people || ''} placeholder="Teamleitung, HR" /></label>
-                    </>
-                )}
-                {(status === 'zusage' || status === 'absage') && (
-                    <label className="an-field"><span>{status === 'zusage' ? 'Zusage am' : 'Absage am'}</span>
+                {/* Alle Unterfelder bleiben im DOM (nur ausgeblendet): Ein Statuswechsel
+                    löscht so keine bereits erfassten Gesprächs- oder Feedback-Daten. */}
+                <div hidden={!['gespraech', 'warte_feedback', 'naechste_runde'].includes(status)}>
+                    <div className="an-field-row">
+                        <label className="an-field"><span>Gesprächstermin (Datum &amp; Uhrzeit)</span>
+                            <input type="datetime-local" name="interview_at" defaultValue={v.interview_at || ''} /></label>
+                        <label className="an-field"><span>Ansprechpartner im Gespräch</span>
+                            <input name="interview_contact" defaultValue={v.interview_contact || ''} placeholder="Herr Schmidt" /></label>
+                    </div>
+                    <label className="an-field"><span>Weitere beteiligte Personen</span>
+                        <input name="interview_people" defaultValue={v.interview_people || ''} placeholder="Teamleitung, HR" /></label>
+                </div>
+
+                <div className="an-sf-substatus" hidden={status !== 'warte_feedback'}>
+                    <span className="an-sf-sublabel">Rückmeldung angekündigt</span>
+                    <div className="an-inline-days">
+                        {FEEDBACK_SPANS.map((sp) => (
+                            <button key={sp.label} type="button" className="an-btn-secondary an-btn-small" onClick={() => setFeedbackSpan(sp)}>{sp.label}</button>
+                        ))}
+                    </div>
+                    <div className="an-field-row">
+                        <label className="an-field"><span>Rückmeldung erwartet bis</span>
+                            <input type="date" name="feedback_expected_at" defaultValue={v.feedback_expected_at || ''}
+                                   onChange={(e) => e.target.value && setFollowup(addWorkdays(e.target.value, 2))} /></label>
+                        <label className="an-field"><span>Was wurde gesagt? <span className="an-muted">(optional)</span></span>
+                            <input name="feedback_expected_note" defaultValue={v.feedback_expected_note || ''} placeholder="Melden sich nächste Woche nach Abstimmung im Team" /></label>
+                    </div>
+                    <p className="an-sf-note" style={{ margin: 0 }}>Die Wiedervorlage (Karte „Termine“) springt auf 2 Werktage danach – ab dann zeigt die Bewerbungsübersicht „Feedback überfällig – nachfassen“.</p>
+                </div>
+
+                <div className="an-sf-substatus" hidden={status !== 'nachgefasst'}>
+                    <div className="an-field-row">
+                        <label className="an-field"><span>Nachgefasst am</span>
+                            <span className="an-inline-days">
+                                <input type="date" name="followed_up_at" defaultValue={v.followed_up_at || ''} className="an-date-input"
+                                       onChange={(e) => e.target.value && setFollowup(addDays(e.target.value, 7))} />
+                                <button type="button" className="an-btn-secondary an-btn-small" onClick={followedUpToday}>heute</button>
+                            </span></label>
+                        <label className="an-field"><span>Wie / Ergebnis <span className="an-muted">(optional)</span></span>
+                            <input name="followed_up_note" defaultValue={v.followed_up_note || ''} placeholder="Telefonisch bei Frau Muster – Entscheidung bis Monatsende" /></label>
+                    </div>
+                    <p className="an-sf-note" style={{ margin: 0 }}>Die Wiedervorlage springt auf eine Woche nach dem Nachfassen.</p>
+                </div>
+
+                <div hidden={!DONE_STATUS.includes(status)}>
+                    <label className="an-field"><span>{status === 'zusage' ? 'Zusage am' : status === 'absage' ? 'Absage am' : 'Abgeschlossen am'}</span>
                         <input type="date" name="decision_date" defaultValue={v.decision_date || ''} /></label>
-                )}
-                {status === 'absage' && (
+                </div>
+                <div hidden={status !== 'absage'}>
                     <label className="an-field"><span>Grund der Absage</span>
                         <textarea name="rejection_reason" rows={3} defaultValue={v.rejection_reason || ''} /></label>
+                </div>
+                {status === 'keine_rueckmeldung' && (
+                    <p className="an-card-note" style={{ margin: 0 }}>
+                        Schließt die Bewerbung wie eine Absage: Beim Speichern wird der Freigabe-Link gesperrt (Tab „Zugang“)
+                        und das Abschlussdatum gesetzt. Der Arbeitgeber erhält keine Nachricht.
+                    </p>
                 )}
                 </ShareFormCard>
 

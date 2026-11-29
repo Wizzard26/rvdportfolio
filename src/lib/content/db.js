@@ -541,6 +541,11 @@ function migrate(database) {
     ensureColumn(database, 'shares', 'rejection_reason', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'shares', 'followup_at', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'shares', 'notes', "TEXT NOT NULL DEFAULT ''");
+    // „Warte auf Feedback“ (angekündigte Rückmeldung) und „Nachgefasst“.
+    ensureColumn(database, 'shares', 'feedback_expected_at', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'feedback_expected_note', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'followed_up_at', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'followed_up_note', "TEXT NOT NULL DEFAULT ''");
     // Reaktionen des Arbeitgebers (Terminvorschläge, Absage-Feedback).
     ensureColumn(database, 'shares', 'proposed_slots', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'shares', 'feedback_reason', "TEXT NOT NULL DEFAULT ''");
