@@ -7,7 +7,7 @@ import {
     createCompany, updateCompany, deleteCompany, archiveCompany,
     createOpportunity, setOpportunityStatus, deleteOpportunity, rescoreOpportunity,
     addContact, deleteContact, addOutreachBlock, liftBlocksAfterAbsage, saveFingerprint, createShareFromOpportunity,
-    markArt14Sent, getCompany, importCareerJobs,
+    markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity,
     parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan,
     saveDiscovery, parseDomainList, importDomainList,
     getCompaniesForJobScan, countCompaniesForJobScan, markJobScanned,
@@ -167,6 +167,22 @@ export async function mergeCompaniesAction(formData) {
     revalidatePath('/dashboard/radar/duplikate');
     revalidatePath('/dashboard/radar');
     if (survivor) revalidatePath(`/dashboard/radar/${survivor}`);
+}
+
+// Stellen-Dubletten in die gewählte Sieger-Stelle zusammenführen.
+export async function mergeOpportunitiesAction(formData) {
+    await requireAdmin();
+    const survivor = Number(formData.get('survivor'));
+    const others = formData.getAll('ids').map(Number).filter((id) => id && id !== survivor);
+    if (survivor && others.length) mergeOpportunities(survivor, others);
+    revalidatePath('/dashboard/radar/duplikate');
+    revalidatePath('/dashboard/radar');
+}
+
+// Hinweis beim manuellen Anlegen: gibt es diese Stelle schon?
+export async function checkOpportunityDuplicateAction({ companyId = 0, titel = '', url = '' } = {}) {
+    await requireAdmin();
+    return findDuplicateOpportunity({ companyId: Number(companyId), titel: String(titel).slice(0, 300), url: String(url).slice(0, 1000) });
 }
 
 // Firma manuell verwerfen (kein Interesse) — mit Grund, landet im Verworfen-Tab.
@@ -349,9 +365,9 @@ export async function scrapeCareerJobsAction(prevState, formData) {
     if (!company.karriere_url) return { error: 'Keine Karriere-URL hinterlegt — erst scannen oder in „Bearbeiten" setzen.' };
     const res = await scrapeCareerJobs(company.karriere_url);
     if (!res.ok) return { error: res.error };
-    const { added, skipped } = importCareerJobs(companyId, res.jobs);
+    const { added, skipped, reactivated } = importCareerJobs(companyId, res.jobs);
     revalidatePath(`/dashboard/radar/${companyId}`);
-    return { ok: true, found: res.jobs.length, added, skipped, source: res.source, widget: res.widget };
+    return { ok: true, found: res.jobs.length, added, skipped, reactivated, source: res.source, widget: res.widget };
 }
 
 // One-Click: Chance → vorbefüllte Freigabe (Anschreiben + Token-Link) und direkt

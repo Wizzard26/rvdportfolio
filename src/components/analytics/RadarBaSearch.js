@@ -30,7 +30,7 @@ export default function RadarBaSearch() {
             {state?.ok && (
                 <span className="an-badge an-badge--ok">
                     {state.total} Treffer · {state.found} geladen → {state.newCompanies} neue Arbeitgeber · {state.newOpps} Job-Chancen
-                    {state.skipped ? ` · ${state.skipped} bekannt` : ''}{state.archived ? ` · ${state.archived} archiviert` : ''}
+                    {state.skipped ? ` · ${state.skipped} bekannt` : ''}{state.reactivated ? ` · ${state.reactivated} wieder ausgeschrieben (reaktiviert)` : ''}{state.archived ? ` · ${state.archived} archiviert` : ''}
                 </span>
             )}
         </form>
