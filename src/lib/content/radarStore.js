@@ -596,6 +596,30 @@ export function syncOpportunityJobText(shareId, text) {
         .run(t.slice(0, 20000), Date.now(), Number(shareId), t.slice(0, 20000));
 }
 
+// Status der verknüpften Freigabe auf die Radar-Chance übertragen:
+// Absage / keine Rückmeldung → Chance „absage“ (+ Doppelansprache-Sperre aufheben).
+// Wird die Freigabe wieder geöffnet, kehrt eine so gesetzte Chance zu „beworben“ zurück.
+const SYNC_MARK = 'Freigabe: ';
+export function syncOpportunityStatusFromShare(shareId, shareStatus) {
+    const db = getContentDb();
+    const opps = db.prepare('SELECT id, company_id, status, verworfen_grund FROM radar_opportunities WHERE share_id = ?').all(Number(shareId));
+    const now = Date.now();
+    const changed = [];
+    for (const o of opps) {
+        if (shareStatus === 'absage' || shareStatus === 'keine_rueckmeldung') {
+            if (o.status === 'absage' || o.status === 'verworfen') continue;
+            const grund = SYNC_MARK + (shareStatus === 'absage' ? 'Absage' : 'Keine Rückmeldung');
+            db.prepare("UPDATE radar_opportunities SET status='absage', verworfen_grund=?, updated_at=? WHERE id=?").run(grund, now, o.id);
+            liftBlocksAfterAbsage(o.company_id);
+            changed.push(o.company_id);
+        } else if (o.status === 'absage' && (o.verworfen_grund || '').startsWith(SYNC_MARK)) {
+            db.prepare("UPDATE radar_opportunities SET status='beworben', verworfen_grund='', updated_at=? WHERE id=?").run(now, o.id);
+            changed.push(o.company_id);
+        }
+    }
+    return changed;
+}
+
 export function setOpportunityStatus(id, status, grund = '') {
     if (!OPP_STATUS.includes(status)) return;
     // Manuelle Statusänderung übersteuert ein früheres Stellen-Check-Ergebnis.
