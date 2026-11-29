@@ -16,7 +16,7 @@ export default function CareerScrapeButton({ companyId }) {
             </button>
             {state?.ok && state.found > 0 && (
                 <span className="an-badge an-badge--ok">
-                    {state.found} gefunden · {state.added} neu{state.skipped ? ` · ${state.skipped} bekannt` : ''}
+                    {state.found} gefunden · {state.added} neu{state.skipped ? ` · ${state.skipped} bekannt` : ''}{state.reactivated ? ` · ${state.reactivated} reaktiviert` : ''}
                 </span>
             )}
             {state?.ok && state.found === 0 && (

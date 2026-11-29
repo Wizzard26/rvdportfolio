@@ -1,6 +1,7 @@
 import { getContentDb } from './db';
 import { createShare } from './sharesStore';
 import { applyShareDefaults } from './shareDefaults';
+import { companyKey, sameCompany, sameTitle, urlKey, baRefFromUrl, findOpportunityGroups } from './radarDedupe';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -308,24 +309,28 @@ export function reorderMerkliste(orderedIds) {
 }
 
 // ─── Duplikate erkennen & zusammenführen ────────────────────────────────────
-// Normalisierter Namensschlüssel: klein, ohne Rechtsform/Bindewörter/Satzzeichen.
-// So matcht „Musterfirma GmbH" (BA-Arbeitgeber) mit „musterfirma.de" (Crawl).
-function companyNameKey(name) {
-    return (name || '').toString().toLowerCase()
-        .replace(/\b(gmbh|mbh|ag|ug|kgaa|kg|ohg|gbr|se|e\.?\s?k\.?|co\.?|haftungsbeschr(ä|ae)nkt|und|the)\b/g, ' ')
-        .replace(/&/g, ' ')
-        .replace(/[^a-z0-9]+/g, '')
-        .trim();
-}
 function domainRoot(domain) {
     return (domain || '').toString().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/.]/)[0] || '';
 }
-function keyOf(company) {
-    return companyNameKey(company.name) || companyNameKey(domainRoot(company.domain));
-}
-const oppKey = (o) => companyNameKey(o.titel);
 
-// Gruppen von ≥2 Firmen mit gleichem Namensschlüssel (mögliche Dubletten).
+// Firmen-Gruppen nach Ähnlichkeit (radarDedupe.sameCompany: gleicher Namensschlüssel,
+// oder gleiche PLZ + gleicher Namensanfang). Liefert Map companyId → Gruppen-ID.
+function companyGroupMap(rows) {
+    const parent = new Map(rows.map((r) => [r.id, r.id]));
+    const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+    const named = rows.map((r) => ({ ...r, name: r.name || domainRoot(r.domain) }));
+    for (let i = 0; i < named.length; i += 1) {
+        for (let j = i + 1; j < named.length; j += 1) {
+            if (sameCompany(named[i], named[j])) {
+                const a = find(named[i].id); const b = find(named[j].id);
+                if (a !== b) parent.set(a, b);
+            }
+        }
+    }
+    return new Map(rows.map((r) => [r.id, find(r.id)]));
+}
+
+// Gruppen von ≥2 Firmen, die wahrscheinlich dieselbe sind (mögliche Dubletten).
 export function getDuplicateGroups() {
     const rows = getContentDb().prepare(`
         SELECT c.*,
@@ -333,12 +338,12 @@ export function getDuplicateGroups() {
             ${COUNT_COLS}
         FROM radar_companies c
     `).all();
+    const groupOf = companyGroupMap(rows);
     const map = new Map();
     for (const r of rows) {
-        const key = keyOf(r);
-        if (!key || key.length < 3) continue; // zu kurz/leer → nicht gruppieren
-        if (!map.has(key)) map.set(key, []);
-        map.get(key).push(r);
+        const g = groupOf.get(r.id);
+        if (!map.has(g)) map.set(g, []);
+        map.get(g).push(r);
     }
     // Sieger-Vorschlag zuerst: mit Domain > mehr Chancen > älter.
     return [...map.values()].filter((g) => g.length >= 2)
@@ -346,8 +351,153 @@ export function getDuplicateGroups() {
         .sort((a, b) => b.length - a.length);
 }
 
+// Stellen-Dubletten (gleiche BA-Referenz, gleicher Link, oder ähnlicher Titel bei
+// derselben Firma bzw. deren Firmen-Dubletten). Sieger-Vorschlag zuerst.
+export function getOpportunityDuplicateGroups() {
+    const db = getContentDb();
+    const companies = db.prepare('SELECT id, name, domain, plz FROM radar_companies').all();
+    const groupOf = companyGroupMap(companies);
+    const names = new Map(companies.map((c) => [c.id, c.name || c.domain || `#${c.id}`]));
+    const opps = db.prepare('SELECT * FROM radar_opportunities').all()
+        .map((o) => ({ ...o, company_name: names.get(o.company_id) || `#${o.company_id}` }));
+    return findOpportunityGroups(opps, (cid) => String(groupOf.get(cid) ?? cid));
+}
+
 export function countDuplicateGroups() {
-    return getDuplicateGroups().length;
+    return getDuplicateGroups().length + getOpportunityDuplicateGroups().length;
+}
+
+// Firma per Namen finden — Umlaut-sicher und tolerant gegenüber Rechtsform-Varianten
+// (ersetzt den früheren exakten SQL-Vergleich, der „INGENIEURBÜRO“ nie traf).
+export function findCompanyByName(name, plz = '') {
+    const key = companyKey(name);
+    if (!key || key.length < 3) return null;
+    const rows = getContentDb().prepare('SELECT * FROM radar_companies').all();
+    return rows.find((r) => companyKey(r.name) === key)
+        || rows.find((r) => sameCompany({ name, plz }, r))
+        || null;
+}
+
+// ─── Stellen-Abgleich vor dem Anlegen ───────────────────────────────────────
+
+// Index aller Stellen für schnelle Abgleiche innerhalb eines Imports.
+function buildOppIndex(db) {
+    const idx = { byRef: new Map(), byUrl: new Map(), byCompany: new Map() };
+    for (const o of db.prepare('SELECT id, company_id, typ, titel, quell_url, ba_refnr, status, verworfen_grund, check_status, weitere_quellen FROM radar_opportunities').all()) {
+        indexOpp(idx, o);
+    }
+    return idx;
+}
+function indexOpp(idx, o) {
+    const ref = (o.ba_refnr || baRefFromUrl(o.quell_url)).toUpperCase();
+    if (ref) idx.byRef.set(ref, o);
+    for (const u of [o.quell_url, ...(o.weitere_quellen || '').split('\n')]) {
+        const k = urlKey(u);
+        if (k) idx.byUrl.set(k, o);
+    }
+    if (!idx.byCompany.has(o.company_id)) idx.byCompany.set(o.company_id, []);
+    idx.byCompany.get(o.company_id).push(o);
+}
+
+// Gibt es die Stelle schon? Reihenfolge: BA-Referenz → Link → Titel bei derselben Firma.
+function matchOpp(idx, { companyId, titel, url = '', refnr = '' }) {
+    const ref = (refnr || baRefFromUrl(url)).toUpperCase();
+    if (ref && idx.byRef.has(ref)) return idx.byRef.get(ref);
+    const k = urlKey(url);
+    if (k && idx.byUrl.has(k)) return idx.byUrl.get(k);
+    for (const o of idx.byCompany.get(Number(companyId)) || []) {
+        if (o.typ === 'initiativ' || o.typ === 'freelance') continue;
+        if (sameTitle(o.titel, titel)) return o;
+    }
+    return null;
+}
+
+const OFFLINE_RE = /nicht mehr ausgeschrieben|nicht mehr gelistet/i;
+
+// Treffer übernimmt die neue Fundstelle: Eine als offline verworfene Stelle wird
+// reaktiviert (neu ausgeschrieben), sonst landet der Link bei den weiteren Quellen.
+function absorbIntoOpp(db, idx, o, { url = '', refnr = '', veroeffentlicht = '' }) {
+    const now = Date.now();
+    const ref = (refnr || baRefFromUrl(url)).toUpperCase();
+    if (o.status === 'verworfen' && (o.check_status === 'offline' || OFFLINE_RE.test(o.verworfen_grund || ''))) {
+        db.prepare(`UPDATE radar_opportunities SET status='neu', verworfen_grund='', check_status='', check_info='',
+            quell_url=CASE WHEN @url != '' THEN @url ELSE quell_url END,
+            ba_refnr=CASE WHEN @ref != '' THEN @ref ELSE ba_refnr END,
+            veroeffentlicht_am=CASE WHEN @v != '' THEN @v ELSE veroeffentlicht_am END,
+            gefunden_am=@now, updated_at=@now WHERE id=@id`).run({ url, ref, v: veroeffentlicht || '', now, id: o.id });
+        Object.assign(o, { status: 'neu', verworfen_grund: '', check_status: '' });
+        indexOpp(idx, { ...o, quell_url: url || o.quell_url, ba_refnr: ref || o.ba_refnr });
+        return 'reactivated';
+    }
+    const known = new Set([o.quell_url, ...(o.weitere_quellen || '').split('\n')].map(urlKey).filter(Boolean));
+    const k = urlKey(url);
+    if (k && !known.has(k)) {
+        o.weitere_quellen = [o.weitere_quellen, url].filter(Boolean).join('\n');
+        db.prepare('UPDATE radar_opportunities SET weitere_quellen=?, updated_at=? WHERE id=?').run(o.weitere_quellen, now, o.id);
+    }
+    if (ref && !o.ba_refnr) {
+        o.ba_refnr = ref;
+        db.prepare("UPDATE radar_opportunities SET ba_refnr=? WHERE id=? AND ba_refnr=''").run(ref, o.id);
+    }
+    indexOpp(idx, o);
+    return 'known';
+}
+
+// Für den Hinweis beim manuellen Anlegen: vorhandene gleiche Stelle (mit Firmenname).
+export function findDuplicateOpportunity({ companyId, titel = '', url = '' }) {
+    if (!String(titel).trim() && !String(url).trim()) return null;
+    const db = getContentDb();
+    const o = matchOpp(buildOppIndex(db), { companyId, titel, url });
+    if (!o) return null;
+    const c = db.prepare('SELECT name, domain FROM radar_companies WHERE id = ?').get(o.company_id);
+    return { id: o.id, titel: o.titel, status: o.status, company_id: o.company_id, company_name: c?.name || c?.domain || '' };
+}
+
+// Stellen-Dubletten in den Sieger zusammenführen: Links, BA-Referenz, Beschreibung
+// u. a. wandern zum Sieger; die Dubletten werden gelöscht — außer sie tragen eine
+// Freigabe oder einen Bewerbungsstatus, dann bleiben sie als „verworfen“ erhalten.
+export function mergeOpportunities(survivorId, otherIds) {
+    const db = getContentDb();
+    const sid = Number(survivorId);
+    const others = (otherIds || []).map(Number).filter((id) => id && id !== sid);
+    const survivor = db.prepare('SELECT * FROM radar_opportunities WHERE id = ?').get(sid);
+    if (!survivor || !others.length) return { merged: 0 };
+    let merged = 0;
+    const companies = new Set([survivor.company_id]);
+    const run = db.transaction(() => {
+        for (const oid of others) {
+            const o = db.prepare('SELECT * FROM radar_opportunities WHERE id = ?').get(oid);
+            if (!o) continue;
+            companies.add(o.company_id);
+            const s = db.prepare('SELECT * FROM radar_opportunities WHERE id = ?').get(sid);
+            const known = new Set([s.quell_url, ...(s.weitere_quellen || '').split('\n')].map(urlKey).filter(Boolean));
+            const extra = [o.quell_url, ...(o.weitere_quellen || '').split('\n')]
+                .filter((u) => { const k = urlKey(u); if (!k || known.has(k)) return false; known.add(k); return true; });
+            const sets = {};
+            if (extra.length) sets.weitere_quellen = [s.weitere_quellen, ...extra].filter(Boolean).join('\n');
+            for (const f of ['ba_refnr', 'beschreibung', 'gehalt_angabe', 'standort', 'veroeffentlicht_am', 'frist', 'stunden_woche', 'remote_anteil', 'stack_erkannt']) {
+                if (!s[f] && o[f]) sets[f] = o[f];
+            }
+            const moveShare = o.share_id && !s.share_id;
+            if (moveShare) sets.share_id = o.share_id;
+            const keys = Object.keys(sets);
+            if (keys.length) {
+                db.prepare(`UPDATE radar_opportunities SET ${keys.map((k) => `${k}=@${k}`).join(', ')}, updated_at=@now WHERE id=@id`)
+                    .run({ ...sets, now: Date.now(), id: sid });
+            }
+            const keep = (o.share_id && !moveShare) || ['beworben', 'gespraech', 'angebot', 'absage'].includes(o.status);
+            if (keep) {
+                db.prepare("UPDATE radar_opportunities SET status='verworfen', verworfen_grund=?, updated_at=? WHERE id=?")
+                    .run(`Duplikat von #${sid}`, Date.now(), oid);
+            } else {
+                db.prepare('DELETE FROM radar_opportunities WHERE id = ?').run(oid);
+            }
+            merged += 1;
+        }
+        for (const cid of companies) updateLeadScore(db, cid);
+    });
+    run();
+    return { merged };
 }
 
 // Leere Felder des Siegers aus der Dublette auffüllen (nur wenn Sieger leer ist).
@@ -376,19 +526,8 @@ export function mergeCompanies(survivorId, otherIds) {
         for (const oid of others) {
             const other = db.prepare('SELECT * FROM radar_companies WHERE id = ?').get(oid);
             if (!other) continue;
-            // Chancen: Duplikate (gleicher normalisierter Titel) als „verworfen" behalten,
-            // Rest normal umhängen — nichts geht verloren.
-            const survKeys = new Set(db.prepare('SELECT titel FROM radar_opportunities WHERE company_id = ?').all(sid).map(oppKey));
-            for (const o of db.prepare('SELECT id, titel FROM radar_opportunities WHERE company_id = ?').all(oid)) {
-                const k = oppKey(o);
-                if (k && survKeys.has(k)) {
-                    db.prepare("UPDATE radar_opportunities SET company_id=?, status='verworfen', verworfen_grund='Duplikat (zusammengeführt)' WHERE id=?").run(sid, o.id);
-                    dupOpps += 1;
-                } else {
-                    db.prepare('UPDATE radar_opportunities SET company_id=? WHERE id=?').run(sid, o.id);
-                    if (k) survKeys.add(k);
-                }
-            }
+            // Chancen umhängen; doppelte Stellen werden unten zusammengeführt.
+            db.prepare('UPDATE radar_opportunities SET company_id=? WHERE company_id=?').run(sid, oid);
             db.prepare('UPDATE radar_contacts SET company_id=? WHERE company_id=?').run(sid, oid);
             db.prepare('UPDATE radar_tech_snapshots SET company_id=? WHERE company_id=?').run(sid, oid);
             db.prepare('UPDATE radar_findings SET company_id=? WHERE company_id=?').run(sid, oid);
@@ -401,6 +540,12 @@ export function mergeCompanies(survivorId, otherIds) {
                 db.prepare('UPDATE radar_companies SET merk=1, merk_order=? WHERE id=?').run(max + 1, sid);
             }
             merged += 1;
+        }
+        // Gleiche Stellen der zusammengeführten Firmen vereinen (Links/Infos bleiben erhalten).
+        const opps = db.prepare('SELECT * FROM radar_opportunities WHERE company_id = ?').all(sid);
+        for (const g of findOpportunityGroups(opps)) {
+            mergeOpportunities(g[0].id, g.slice(1).map((o) => o.id));
+            dupOpps += g.length - 1;
         }
         updateLeadScore(db, sid);
     });
@@ -480,24 +625,27 @@ export function importCareerJobs(companyId, jobs) {
     const c = db.prepare('SELECT typ FROM radar_companies WHERE id = ?').get(Number(companyId));
     if (!c) return { added: 0, skipped: 0 };
     const typ = c.typ === 'agentur' ? 'job_agentur' : 'job_inhouse';
-    const existing = new Set(
-        db.prepare('SELECT titel FROM radar_opportunities WHERE company_id = ?').all(Number(companyId))
-            .map((r) => (r.titel || '').toLowerCase().trim()),
-    );
-    let added = 0; let skipped = 0;
+    // Abgleich per Link (auch firmenübergreifend) und ähnlichem Titel derselben Firma.
+    const idx = buildOppIndex(db);
+    let added = 0; let skipped = 0; let reactivated = 0;
     for (const j of (jobs || [])) {
         const t = (j.titel || '').trim();
         if (!t) { skipped += 1; continue; }
-        if (existing.has(t.toLowerCase())) { skipped += 1; continue; }
-        existing.add(t.toLowerCase());
+        const hit = matchOpp(idx, { companyId, titel: t, url: j.url || '' });
+        if (hit) {
+            if (absorbIntoOpp(db, idx, hit, { url: j.url || '' }) === 'reactivated') reactivated += 1;
+            else skipped += 1;
+            continue;
+        }
         const id = createOpportunity({
             company_id: companyId, typ, titel: t,
             quell_url: j.url || '', quelle: 'karriereseite', standort: j.standort || '',
         });
+        indexOpp(idx, { id, company_id: Number(companyId), typ, titel: t, quell_url: j.url || '', ba_refnr: '', status: 'neu', verworfen_grund: '', check_status: '', weitere_quellen: '' });
         rescoreOpportunity(id);
         added += 1;
     }
-    return { added, skipped };
+    return { added, skipped, reactivated };
 }
 
 // Remote-Angabe der Chance → Freigabe-Arbeitsmodell.
@@ -1087,11 +1235,6 @@ export function importDomainList(domains, { plattformHint = '', source = 'liste'
 }
 
 // ─── Stellenanzeigen importieren (Bundesagentur u. Ä.) ───────────────────────
-export function getCompanyByName(name) {
-    const n = (name || '').trim().toLowerCase();
-    if (!n) return null;
-    return getContentDb().prepare('SELECT * FROM radar_companies WHERE lower(trim(name)) = ?').get(n) || null;
-}
 
 // Job-Anzeigen → Arbeitgeber-Firma (dedupe per Name; Inhouse-Team=ja → Eignung
 // „Bewerbung") + Job-Chance (dedupe per Quell-URL). Ein Arbeitgeber, der einen
@@ -1099,15 +1242,23 @@ export function getCompanyByName(name) {
 export function importJobPostings(jobs, { quelle = 'bundesagentur' } = {}) {
     const db = getContentDb();
     const now = Date.now();
-    let newCompanies = 0; let newOpps = 0; let skipped = 0; let archived = 0;
+    let newCompanies = 0; let newOpps = 0; let skipped = 0; let archived = 0; let reactivated = 0;
     const seenComp = new Map();
+    const idx = buildOppIndex(db);
     const run = db.transaction(() => {
         for (const jb of (jobs || [])) {
             if (!jb.titel || !jb.firma) { skipped += 1; continue; }
-            const key = jb.firma.trim().toLowerCase();
+            // Gleiche Anzeige schon bekannt (BA-Referenz/Link, auch bei einer Firmen-Dublette)?
+            const known = matchOpp(idx, { companyId: 0, titel: '', url: jb.url || '', refnr: jb.referenznummer || '' });
+            if (known) {
+                if (absorbIntoOpp(db, idx, known, { url: jb.url || '', refnr: jb.referenznummer || '', veroeffentlicht: jb.veroeffentlicht }) === 'reactivated') reactivated += 1;
+                else skipped += 1;
+                continue;
+            }
+            const key = companyKey(jb.firma) || jb.firma.trim().toLowerCase();
             let companyId = seenComp.get(key);
             if (!companyId) {
-                const ex = getCompanyByName(jb.firma);
+                const ex = findCompanyByName(jb.firma, jb.plz);
                 if (ex && ex.archiviert) { archived += 1; continue; }
                 if (ex) {
                     companyId = ex.id;
@@ -1121,21 +1272,25 @@ export function importJobPostings(jobs, { quelle = 'bundesagentur' } = {}) {
                 seenComp.set(key, companyId);
             }
             const url = jb.url || '';
-            const dup = url
-                ? db.prepare('SELECT 1 FROM radar_opportunities WHERE company_id=? AND quell_url=?').get(companyId, url)
-                : db.prepare('SELECT 1 FROM radar_opportunities WHERE company_id=? AND titel=?').get(companyId, jb.titel);
-            if (dup) { skipped += 1; continue; }
+            // Dieselbe Stelle über ein anderes Jobportal (gleicher Titel bei derselben Firma)?
+            const sameJob = matchOpp(idx, { companyId, titel: jb.titel, url, refnr: jb.referenznummer || '' });
+            if (sameJob) {
+                if (absorbIntoOpp(db, idx, sameJob, { url, refnr: jb.referenznummer || '', veroeffentlicht: jb.veroeffentlicht }) === 'reactivated') reactivated += 1;
+                else skipped += 1;
+                continue;
+            }
             const c = db.prepare('SELECT typ FROM radar_companies WHERE id=?').get(companyId);
             const oppTyp = c && c.typ === 'agentur' ? 'job_agentur' : 'job_inhouse';
             const oppId = createOpportunity({ company_id: companyId, typ: oppTyp, titel: jb.titel, quell_url: url, quelle, standort: jb.ort, veroeffentlicht_am: jb.veroeffentlicht });
             if (jb.referenznummer) db.prepare('UPDATE radar_opportunities SET ba_refnr=? WHERE id=?').run(jb.referenznummer, oppId);
+            indexOpp(idx, { id: oppId, company_id: companyId, typ: oppTyp, titel: jb.titel, quell_url: url, ba_refnr: jb.referenznummer || '', status: 'neu', verworfen_grund: '', check_status: '', weitere_quellen: '' });
             rescoreOpportunity(oppId);
             updateLeadScore(db, companyId);
             newOpps += 1;
         }
     });
     run();
-    return { newCompanies, newOpps, skipped, archived };
+    return { newCompanies, newOpps, skipped, archived, reactivated };
 }
 
 // ─── Stellen-Check (ausgeschriebene Stellen noch online?) ─────────────────────

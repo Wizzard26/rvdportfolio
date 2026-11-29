@@ -12,9 +12,11 @@ import {
 import CareerScrapeButton from '@/components/analytics/CareerScrapeButton';
 import RadarRowActions from '@/components/analytics/RadarRowActions';
 import RadarStellenCheck from '@/components/analytics/RadarStellenCheck';
+import RadarOppDupHint from '@/components/analytics/RadarOppDupHint';
 
 export const dynamic = 'force-dynamic';
 
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const TYP_LABEL = { inhouse_shop: 'Inhouse-Shop', agentur: 'Agentur', hersteller: 'Hersteller', dienstleister: 'Dienstleister', unbekannt: 'unbekannt' };
 const OPP_TYP = [['job_inhouse', 'Festanstellung – Stelle'], ['job_agentur', 'Festanstellung – Agenturstelle'], ['initiativ', 'Initiativbewerbung'], ['freelance', 'Freelance (Akquise)']];
 
@@ -284,6 +286,14 @@ export default async function RadarCompanyDetail({ params }) {
                                             {o.begruendung && <div className="an-muted">{o.begruendung}</div>}
                                             {o.match_luecken && <div className="an-muted">Lücken: {o.match_luecken}</div>}
                                             {o.quell_url && <div className="an-muted" style={{ fontSize: '0.85em' }}><a href={o.quell_url} target="_blank" rel="noopener noreferrer">Anzeige öffnen <FiExternalLink aria-hidden="true" /></a></div>}
+                                            {o.weitere_quellen && (
+                                                <div className="an-muted" style={{ fontSize: '0.82em' }}>
+                                                    Auch gefunden auf:{' '}
+                                                    {o.weitere_quellen.split('\n').filter(Boolean).map((u, i) => (
+                                                        <span key={u}>{i > 0 && ', '}<a href={u} target="_blank" rel="noopener noreferrer">{hostOf(u)}</a></span>
+                                                    ))}
+                                                </div>
+                                            )}
                                             {o.ba_refnr && !o.beschreibung && (
                                                 <form action={fetchBaDetailAction} style={{ marginTop: 4 }}>
                                                     <input type="hidden" name="id" value={o.id} />
@@ -348,6 +358,7 @@ export default async function RadarCompanyDetail({ params }) {
                         <label className="an-field"><span>Erkannter Stack <span className="an-muted">(Komma) → fürs Scoring</span></span>
                             <input name="stack_erkannt" placeholder="Shopware 6, PHP, Symfony, Vue.js" /></label>
                         <label className="an-field"><span>Quell-URL</span><input name="quell_url" placeholder="https://…/jobs/…" /></label>
+                        <RadarOppDupHint companyId={c.id} />
                         <div className="an-form-actions"><button type="submit" className="an-btn-primary">Chance anlegen (wird bewertet)</button></div>
                     </form>
                 </details>
