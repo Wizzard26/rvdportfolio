@@ -444,6 +444,75 @@ function absorbIntoOpp(db, idx, o, { url = '', refnr = '', veroeffentlicht = '' 
     return 'known';
 }
 
+// Übernahme aus weiteren Quellen (jobs-database.de, Nomado24, TheirStack): angehakte
+// Stellen als Firma + Chance anlegen. Dubletten-Schutz wie beim BA-Import: bekannte
+// Stellen bekommen nur den Link als weitere Quelle, offline verworfene werden reaktiviert.
+const EXT_SOURCES = ['jobsdb', 'nomado', 'theirstack'];
+const ATS_HOST = /(personio|softgarden|greenhouse|lever|workable|recruitee|ashbyhq|teamtailor|smartrecruiters|join\.com|jobs-database|nomado24|indeed|stepstone|linkedin|xing|arbeitsagentur|myworkday|successfactors|bamboohr|jobvite|onlyfy|rexx|dvinci|kununu|careers-page)/i;
+export function importExternalJobs(jobs = [], source = '') {
+    const db = getContentDb();
+    const quelle = EXT_SOURCES.includes(source) ? source : 'liste';
+    const idx = buildOppIndex(db);
+    const seen = new Map();
+    const out = { newCompanies: 0, newOpps: 0, known: 0, reactivated: 0, archived: 0, skipped: 0, items: [] };
+    const run = db.transaction(() => {
+        for (const raw of jobs) {
+            const j = {
+                title: String(raw?.title || '').trim().slice(0, 300),
+                company: String(raw?.company || '').trim().slice(0, 200),
+                domain: String(raw?.companyDomain || '').trim().toLowerCase().replace(/^www\./, '').slice(0, 200),
+                url: String(raw?.url || '').trim().slice(0, 1000),
+                city: String(raw?.city || '').trim().slice(0, 120),
+                remote: String(raw?.remote || '').trim().slice(0, 60),
+                salary: String(raw?.salary || '').trim().slice(0, 120),
+                postedAt: /^\d{4}-\d{2}-\d{2}$/.test(raw?.postedAt || '') ? raw.postedAt : '',
+                description: String(raw?.description || '').trim().slice(0, 6000),
+                stack: (Array.isArray(raw?.technologies) ? raw.technologies : []).map(String).slice(0, 15).join(', '),
+                ref: String(raw?.ref || ''),
+            };
+            if (!j.title || !j.company) { out.skipped += 1; out.items.push({ ref: j.ref, result: 'übersprungen' }); continue; }
+            const domain = j.domain && !ATS_HOST.test(j.domain) ? j.domain : '';
+            // Firma: Domain → Name (Umlaut-sicher, Rechtsform-tolerant) → neu anlegen.
+            const key = domain || companyKey(j.company);
+            let companyId = seen.get(key);
+            if (!companyId) {
+                const ex = (domain && getCompanyByDomain(domain)) || findCompanyByName(j.company);
+                if (ex && ex.archiviert) { out.archived += 1; out.items.push({ ref: j.ref, result: 'Firma archiviert', companyId: ex.id }); continue; }
+                if (ex) {
+                    companyId = ex.id;
+                    if (domain && !ex.domain) db.prepare("UPDATE radar_companies SET domain=? WHERE id=? AND domain=''").run(domain, ex.id);
+                } else {
+                    companyId = createCompany({ name: j.company, domain, ort: j.city, typ: 'unbekannt', inhouse_team: 'ja', aktiv: 1 });
+                    db.prepare('UPDATE radar_companies SET quelle=? WHERE id=?').run(quelle, companyId);
+                    out.newCompanies += 1;
+                }
+                seen.set(key, companyId);
+            }
+            const hit = matchOpp(idx, { companyId, titel: j.title, url: j.url });
+            if (hit) {
+                const r = absorbIntoOpp(db, idx, hit, { url: j.url, veroeffentlicht: j.postedAt });
+                if (r === 'reactivated') out.reactivated += 1; else out.known += 1;
+                out.items.push({ ref: j.ref, result: r === 'reactivated' ? 'reaktiviert' : 'schon im Radar', companyId: hit.company_id, oppId: hit.id });
+                continue;
+            }
+            const c = db.prepare('SELECT typ FROM radar_companies WHERE id=?').get(companyId);
+            const oppTyp = c && c.typ === 'agentur' ? 'job_agentur' : 'job_inhouse';
+            const oppId = createOpportunity({
+                company_id: companyId, typ: oppTyp, titel: j.title, quell_url: j.url, quelle,
+                standort: j.city, veroeffentlicht_am: j.postedAt, remote_anteil: j.remote, gehalt_angabe: j.salary, stack_erkannt: j.stack,
+            });
+            if (j.description) db.prepare('UPDATE radar_opportunities SET beschreibung=? WHERE id=?').run(j.description, oppId);
+            indexOpp(idx, { id: oppId, company_id: companyId, typ: oppTyp, titel: j.title, quell_url: j.url, ba_refnr: '', status: 'neu', verworfen_grund: '', check_status: '', weitere_quellen: '' });
+            rescoreOpportunity(oppId);
+            updateLeadScore(db, companyId);
+            out.newOpps += 1;
+            out.items.push({ ref: j.ref, result: 'übernommen', companyId, oppId });
+        }
+    });
+    run();
+    return out;
+}
+
 // Testseite „Weitere Quellen“: Ist die Stelle bzw. die Firma schon im Radar?
 // jobs: einheitliche Datensätze aus jobSources.js. Liefert je Job
 // { known: 'stelle' | 'firma' | '', companyId, companyName, oppId }.

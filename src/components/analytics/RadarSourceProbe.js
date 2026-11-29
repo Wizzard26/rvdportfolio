@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { FiExternalLink, FiSearch } from 'react-icons/fi';
-import { probeJobSourceAction } from '@/lib/content/radarActions';
+import { FiDownload, FiExternalLink, FiSearch } from 'react-icons/fi';
+import { probeJobSourceAction, importExternalJobsAction } from '@/lib/content/radarActions';
 
-// Testseite: Stellen aus weiteren Quellen abfragen und sehen, was davon neu ist.
-// Legt nichts an — dient der Entscheidung, ob sich eine Quelle lohnt.
+// Stellen aus weiteren Quellen abfragen, sehen was neu ist, und angehakte Stellen
+// ins Radar übernehmen (Firma + Chance, mit Dubletten-Schutz).
 const KNOWN = {
     stelle: { label: 'Stelle bekannt', cls: 'an-badge--warn' },
     firma: { label: 'Firma bekannt', cls: '' },
@@ -21,12 +21,41 @@ export default function RadarSourceProbe({ sources = [] }) {
     const [devOnly, setDevOnly] = useState(true);
     const [res, setRes] = useState(null);
     const [showRaw, setShowRaw] = useState(false);
+    const [picked, setPicked] = useState({}); // Index → angehakt
+    const [done, setDone] = useState({}); // Index → Ergebnis der Übernahme
+    const [importMsg, setImportMsg] = useState(null);
+    const [importing, startImport] = useTransition();
     const [pending, start] = useTransition();
     const current = sources.find((s) => s.id === source);
 
     const run = (e) => {
         e.preventDefault();
-        start(async () => setRes(await probeJobSourceAction({ source, q, limit, devOnly })));
+        setImportMsg(null);
+        setDone({});
+        start(async () => {
+            const r = await probeJobSourceAction({ source, q, limit, devOnly });
+            setRes(r);
+            // Vorauswahl: alles, was nicht schon als Stelle im Radar steht.
+            setPicked(r?.ok ? Object.fromEntries(r.jobs.map((j, i) => [i, j.known !== 'stelle'])) : {});
+        });
+    };
+
+    const pickedIdx = res?.ok ? res.jobs.map((_, i) => i).filter((i) => picked[i] && !done[i]) : [];
+    const runImport = () => {
+        if (!pickedIdx.length) return;
+        startImport(async () => {
+            const jobs = pickedIdx.map((i) => {
+                const { origin, ...j } = res.jobs[i];
+                return { ...j, ref: String(i) };
+            });
+            const r = await importExternalJobsAction({ source, jobs });
+            if (!r?.ok) { setImportMsg({ ok: false, text: 'Übernahme fehlgeschlagen.' }); return; }
+            setDone((d) => ({ ...d, ...Object.fromEntries(r.items.map((it) => [Number(it.ref), it])) }));
+            setImportMsg({
+                ok: true,
+                text: `${r.newOpps} ${r.newOpps === 1 ? 'Stelle' : 'Stellen'} übernommen · ${r.newCompanies} ${r.newCompanies === 1 ? 'neue Firma' : 'neue Firmen'}${r.known ? ` · ${r.known} schon im Radar (Link ergänzt)` : ''}${r.reactivated ? ` · ${r.reactivated} reaktiviert` : ''}${r.archived ? ` · ${r.archived} bei archivierter Firma übersprungen` : ''}.`,
+            });
+        });
     };
 
     return (
@@ -65,6 +94,12 @@ export default function RadarSourceProbe({ sources = [] }) {
                         {res.stats.mitDomain} mit Firmen-Domain · {res.stats.mitBeschreibung} mit Beschreibung
                         {source === 'nomado' && <><br />Daten: <a href="https://www.nomado24.de" target="_blank" rel="noopener noreferrer">Nomado24</a></>}
                     </p>
+                    <div className="an-form-actions" style={{ margin: '8px 0', flexWrap: 'wrap' }}>
+                        <button type="button" className="an-btn-primary an-btn-small" onClick={runImport} disabled={importing || !pickedIdx.length}>
+                            <FiDownload aria-hidden="true" /> {importing ? 'Übernehme …' : `${pickedIdx.length} ausgewählte ins Radar übernehmen`}
+                        </button>
+                        {importMsg && <span className={importMsg.ok ? 'an-muted' : 'an-form-error'} role="status">{importMsg.text}</span>}
+                    </div>
                     <label className="an-check" style={{ margin: '8px 0' }}>
                         <input type="checkbox" checked={showRaw} onChange={(e) => setShowRaw(e.target.checked)} />
                         <span>Rohdaten der ersten Stelle zeigen (welche Felder liefert die Quelle?)</span>
@@ -74,13 +109,16 @@ export default function RadarSourceProbe({ sources = [] }) {
                     )}
                     <div className="an-table-wrap">
                         <table className="an-table">
-                            <thead><tr><th>Status</th><th>Stelle</th><th>Firma</th><th>Ort / Modell</th><th>Quelle</th><th>Datum</th></tr></thead>
+                            <thead><tr><th><input type="checkbox" aria-label="Alle auswählen" checked={res.jobs.length > 0 && res.jobs.every((_, i) => picked[i] || done[i])} onChange={(e) => setPicked(Object.fromEntries(res.jobs.map((_, i) => [i, e.target.checked])))} /></th><th>Status</th><th>Stelle</th><th>Firma</th><th>Ort / Modell</th><th>Quelle</th><th>Datum</th></tr></thead>
                             <tbody>
                                 {res.jobs.map((j, i) => (
                                     <tr key={`${j.id}-${i}`}>
+                                        <td><input type="checkbox" checked={!!picked[i] && !done[i]} disabled={!!done[i]} aria-label={`${j.title} übernehmen`} onChange={(e) => setPicked((p) => ({ ...p, [i]: e.target.checked }))} /></td>
                                         <td style={{ whiteSpace: 'nowrap' }}>
-                                            <span className={`an-badge ${KNOWN[j.known].cls}`}>{KNOWN[j.known].label}</span>
-                                            {j.companyId ? <div style={{ fontSize: '0.82em' }}><Link href={`/dashboard/radar/${j.companyId}`}>im Radar</Link></div> : null}
+                                            {done[i] ? (
+                                                <span className={`an-badge ${done[i].result === 'übernommen' ? 'an-badge--ok' : ''}`}>{done[i].result}</span>
+                                            ) : <span className={`an-badge ${KNOWN[j.known].cls}`}>{KNOWN[j.known].label}</span>}
+                                            {(done[i]?.companyId || j.companyId) ? <div style={{ fontSize: '0.82em' }}><Link href={`/dashboard/radar/${done[i]?.companyId || j.companyId}`}>im Radar</Link></div> : null}
                                         </td>
                                         <td style={{ maxWidth: 320 }}>
                                             {j.url ? <a href={j.url} target="_blank" rel="noopener noreferrer"><strong>{j.title}</strong> <FiExternalLink aria-hidden="true" /></a> : <strong>{j.title}</strong>}

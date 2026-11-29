@@ -7,7 +7,7 @@ import {
     createCompany, updateCompany, deleteCompany, archiveCompany,
     createOpportunity, setOpportunityStatus, deleteOpportunity, rescoreOpportunity,
     addContact, deleteContact, addOutreachBlock, liftBlocksAfterAbsage, saveFingerprint, createShareFromOpportunity,
-    markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies, annotateKnownJobs,
+    markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies, annotateKnownJobs, importExternalJobs,
     parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan,
     saveDiscovery, parseDomainList, importDomainList,
     getCompaniesForJobScan, countCompaniesForJobScan, markJobScanned,
@@ -190,6 +190,15 @@ export async function probeJobSourceAction({ source = '', q = '', limit = 25, de
             mitBeschreibung: jobs.filter((j) => j.description).length,
         },
     };
+}
+
+// Weitere Quellen: angehakte Stellen ins Radar übernehmen (Firma + Chance).
+export async function importExternalJobsAction({ source = '', jobs = [] } = {}) {
+    await requireAdmin();
+    const list = (Array.isArray(jobs) ? jobs : []).slice(0, 100);
+    const res = importExternalJobs(list, String(source));
+    revalidatePath('/dashboard/radar');
+    return { ok: true, ...res };
 }
 
 // Firmennamen-Prüfung: Vorschläge live ermitteln (Startseite + Impressum, robots-
