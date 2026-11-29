@@ -280,6 +280,7 @@ export default async function RadarCompanyDetail({ params }) {
                                                 {o.check_at ? ` · geprüft ${dedate(o.check_at)}${o.check_info ? `: ${o.check_info}` : ''}` : ''}
                                             </div>
                                             {o.status === 'verworfen' && o.verworfen_grund && <div className="an-muted" style={{ fontSize: '0.82em' }}>Verworfen: {o.verworfen_grund}</div>}
+                                            {o.status === 'absage' && o.verworfen_grund && <div className="an-muted" style={{ fontSize: '0.82em' }}>Absage – gesetzt über {o.verworfen_grund.replace('Freigabe: ', 'Freigabe: „') + (o.verworfen_grund.startsWith('Freigabe: ') ? '“' : '')}</div>}
                                             {o.begruendung && <div className="an-muted">{o.begruendung}</div>}
                                             {o.match_luecken && <div className="an-muted">Lücken: {o.match_luecken}</div>}
                                             {o.quell_url && <div className="an-muted" style={{ fontSize: '0.85em' }}><a href={o.quell_url} target="_blank" rel="noopener noreferrer">Anzeige öffnen <FiExternalLink aria-hidden="true" /></a></div>}

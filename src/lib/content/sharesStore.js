@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { getContentDb } from './db';
-import { STATUS_ORDER, RUNNING_STATUS, RATING_FACTORS } from '@/lib/applicationStatus';
+import { STATUS_ORDER, RUNNING_STATUS, RATING_FACTORS, NEGATIVE_STATUS, NO_RESPONSE_STATUS } from '@/lib/applicationStatus';
 import { parseSalaryTiers } from '@/lib/shareTemplate';
 
 // Freigaben: benannte Dokument-Sammlungen unter /freigabe/<token>, zugleich
@@ -70,9 +70,40 @@ function setPrivateRefs(db, shareId, refIds) {
 
 const PURPOSES = ['bewerbung', 'initiativ', 'sonstiges'];
 
+const isoDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test((v || '').trim()) ? v.trim() : '');
+const todayIso = () => new Date().toISOString().slice(0, 10);
+function addDays(iso, days) {
+    const d = new Date(`${iso}T12:00:00`);
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+}
+function addWorkdays(iso, days) {
+    const d = new Date(`${iso}T12:00:00`);
+    while (days > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) days -= 1; }
+    return d.toISOString().slice(0, 10);
+}
+
+// Status-Folgen, die auch ohne das Formular gelten:
+// - „Warte auf Feedback“: Wiedervorlage 2 Werktage nach der angekündigten Rückmeldung.
+// - „Nachgefasst“: Wiedervorlage eine Woche nach dem Nachfassen.
+// - „Keine Rückmeldung“: schließt die Bewerbung — Link gesperrt, Abschlussdatum gesetzt.
+function applyStatusRules(f) {
+    if (f.status === 'warte_feedback' && f.feedback_expected_at && !f.followup_at) {
+        f.followup_at = addWorkdays(f.feedback_expected_at, 2);
+    }
+    if (f.status === 'nachgefasst' && f.followed_up_at && (!f.followup_at || f.followup_at <= f.followed_up_at)) {
+        f.followup_at = addDays(f.followed_up_at, 7);
+    }
+    if (f.status === 'keine_rueckmeldung') {
+        f.is_active = 0;
+        if (!f.decision_date) f.decision_date = todayIso();
+    }
+    return f;
+}
+
 function fields(data) {
     const status = STATUS_ORDER.includes(data.status) ? data.status : 'offen';
-    return {
+    return applyStatusRules({
         title: (data.title || '').trim(),
         message: (data.message || '').trim(),
         purpose: PURPOSES.includes(data.purpose) ? data.purpose : 'bewerbung',
@@ -99,6 +130,14 @@ function fields(data) {
         motivation: (data.motivation || '').trim(),
         mobility: (data.mobility || '').trim(),
         job_ref: (data.job_ref || '').trim(),
+        job_text: (data.job_text || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000),
+        job_text_url: (data.job_text_url || '').trim(),
+        job_text_source: ['ba', 'jsonld', 'html', 'manuell'].includes(data.job_text_source) ? data.job_text_source : '',
+        job_text_at: /^\d{4}-\d{2}-\d{2}$/.test(data.job_text_at || '') ? data.job_text_at : '',
+        cover_subject: (data.cover_subject || '').trim().slice(0, 300),
+        cover_letter: (data.cover_letter || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000),
+        cover_analysis: (data.cover_analysis || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000),
+        cover_at: /^\d{4}-\d{2}-\d{2}$/.test(data.cover_at || '') ? data.cover_at : '',
         show_showcase_cta: data.show_showcase_cta ? 1 : 0,
         email: (data.email || '').trim(),
         website: (data.website || '').trim(),
@@ -112,10 +151,14 @@ function fields(data) {
         decision_date: (data.decision_date || '').trim(),
         rejection_reason: (data.rejection_reason || '').trim(),
         followup_at: (data.followup_at || '').trim(),
+        feedback_expected_at: isoDate(data.feedback_expected_at),
+        feedback_expected_note: (data.feedback_expected_note || '').trim().slice(0, 500),
+        followed_up_at: isoDate(data.followed_up_at),
+        followed_up_note: (data.followed_up_note || '').trim().slice(0, 1000),
         notes: (data.notes || '').trim(),
         is_active: data.is_active ? 1 : 0,
         now: Date.now(),
-    };
+    });
 }
 
 const COLS = `title=@title, message=@message, purpose=@purpose, company=@company, street=@street,
@@ -124,11 +167,15 @@ const COLS = `title=@title, message=@message, purpose=@purpose, company=@company
     availability=@availability, salary_amount=@salary_amount, salary_period=@salary_period,
     salary_hours=@salary_hours, salary_basis=@salary_basis, salary_tiers=@salary_tiers, salary_public=@salary_public,
     skills=@skills, highlights=@highlights, motivation=@motivation, mobility=@mobility, job_ref=@job_ref,
+    job_text=@job_text, job_text_url=@job_text_url, job_text_source=@job_text_source, job_text_at=@job_text_at,
+    cover_subject=@cover_subject, cover_letter=@cover_letter, cover_analysis=@cover_analysis, cover_at=@cover_at,
     show_showcase_cta=@show_showcase_cta,
     email=@email, website=@website, access_code=@access_code,
     sent_at=@sent_at, expires_at=@expires_at, status=@status, interview_at=@interview_at,
     interview_contact=@interview_contact, interview_people=@interview_people, decision_date=@decision_date,
     rejection_reason=@rejection_reason, followup_at=@followup_at, notes=@notes,
+    feedback_expected_at=@feedback_expected_at, feedback_expected_note=@feedback_expected_note,
+    followed_up_at=@followed_up_at, followed_up_note=@followed_up_note,
     is_active=@is_active, updated_at=@now`;
 
 export function createShare(data) {
@@ -159,6 +206,13 @@ export function updateShare(id, data) {
     // Verlauf: Statuswechsel und erstmaliges Zustelldatum protokollieren.
     if (before && before.status !== f.status) logEvent(db, id, 'status', f.status);
     if (f.sent_at && (!before || !before.sent_at)) logEvent(db, id, 'sent', f.sent_at);
+}
+
+// Nur den Stellentext setzen (z. B. automatisch beim Anlegen aus dem Radar).
+export function setShareJobText(id, { text = '', url = '', source = '', at = '' } = {}) {
+    const f = fields({ job_text: text, job_text_url: url, job_text_source: source, job_text_at: at });
+    getContentDb().prepare('UPDATE shares SET job_text=?, job_text_url=?, job_text_source=?, job_text_at=?, updated_at=? WHERE id=?')
+        .run(f.job_text, f.job_text_url, f.job_text_source, f.job_text_at, Date.now(), Number(id));
 }
 
 // Nachricht von René an den Arbeitgeber (Teil des Gesprächsverlaufs).
@@ -370,8 +424,9 @@ export function getApplications() {
     `).all();
     return rows.map((s) => {
         const running = !!s.is_active && !isExpired(s) && RUNNING_STATUS.includes(s.status || 'offen');
-        // „engaged": Arbeitgeber hat reagiert oder der Status ist über „offen" hinaus.
-        const engaged = s.response_count > 0 || !!s.interview_at || (s.status && s.status !== 'offen');
+        // „engaged": Arbeitgeber hat reagiert oder der Status ist über „offen" hinaus
+        // (Nachfassen allein ist noch keine Reaktion).
+        const engaged = s.response_count > 0 || !!s.interview_at || !NO_RESPONSE_STATUS.includes(s.status || 'offen');
         return { ...s, expired: isExpired(s), running, engaged };
     });
 }
@@ -382,8 +437,10 @@ export function getApplicationStats() {
     const total = apps.length;
     const laufend = apps.filter((a) => a.running).length;
     const zusagen = apps.filter((a) => a.status === 'zusage').length;
-    const absagen = apps.filter((a) => a.status === 'absage').length;
-    const responses = apps.filter((a) => (a.status || 'offen') !== 'offen').length;
+    const absagen = apps.filter((a) => NEGATIVE_STATUS.includes(a.status)).length;
+    const ohneRueckmeldung = apps.filter((a) => a.status === 'keine_rueckmeldung').length;
+    // Reaktion = Status jenseits von offen/nachgefasst/keine Rückmeldung, oder Gesprächstermin/Antwort.
+    const responses = apps.filter((a) => !NO_RESPONSE_STATUS.includes(a.status || 'offen') || !!a.interview_at || a.response_count > 0).length;
     const responseRate = total ? Math.round((responses / total) * 100) : 0;
 
     // ø Antwortzeit (Tage) über Bewerbungen mit Zustelldatum + Entscheidungsdatum.
@@ -392,7 +449,7 @@ export function getApplicationStats() {
         .map((a) => (new Date(a.decision_date) - new Date(a.sent_at)) / 86400000);
     const avgResponseDays = spans.length ? Math.round(spans.reduce((x, y) => x + y, 0) / spans.length) : null;
 
-    return { total, laufend, zusagen, absagen, responseRate, avgResponseDays };
+    return { total, laufend, zusagen, absagen, ohneRueckmeldung, responseRate, avgResponseDays };
 }
 
 // Auswertung aller abgegebenen Sternebewertungen (prozessunabhängig).

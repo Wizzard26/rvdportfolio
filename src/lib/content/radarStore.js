@@ -1,5 +1,6 @@
 import { getContentDb } from './db';
 import { createShare } from './sharesStore';
+import { applyShareDefaults } from './shareDefaults';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -542,7 +543,7 @@ export function createShareFromOpportunity(oppId) {
         }
     }
 
-    const { id, token } = createShare({
+    const { id, token } = createShare(applyShareDefaults({
         title,
         purpose,
         company: firma,
@@ -556,13 +557,67 @@ export function createShareFromOpportunity(oppId) {
         motivation,
         website: company.domain ? `https://${company.domain}` : '',
         email: contact.email || '',
-        job_ref: opp.quell_url || '',
+        // Fundort lesbar fürs Anschreiben; der Link selbst steht in job_text_url.
+        job_ref: opp.quell_url ? jobRefLabel(opp) : '',
+        job_text_url: opp.quell_url || '',
+        job_text: opp.beschreibung || '',
+        job_text_source: opp.beschreibung ? (opp.ba_refnr ? 'ba' : 'manuell') : '',
+        job_text_at: opp.beschreibung ? new Date(opp.updated_at || Date.now()).toISOString().slice(0, 10) : '',
         status: 'offen',
         is_active: 1,
-    });
+    }));
 
     db.prepare('UPDATE radar_opportunities SET share_id = ?, updated_at = ? WHERE id = ?').run(id, Date.now(), Number(oppId));
     return { id, token, existing: false };
+}
+
+function jobRefLabel(opp) {
+    if (opp.ba_refnr || /arbeitsagentur\.de/i.test(opp.quell_url || '')) return 'Ihre Stellenanzeige in der Jobbörse der Bundesagentur für Arbeit';
+    if (opp.quelle === 'karriereseite') return 'Ihre Stellenanzeige auf Ihrer Karriereseite';
+    return 'Ihre Stellenanzeige';
+}
+
+// Zur Freigabe gehörende Radar-Chance + Firma (für den Stellentext-Abruf).
+export function getRadarContextForShare(shareId) {
+    if (!Number(shareId)) return null;
+    return getContentDb().prepare(`
+        SELECT o.id AS opp_id, o.titel, o.quell_url, c.domain, c.karriere_url
+        FROM radar_opportunities o JOIN radar_companies c ON c.id = o.company_id
+        WHERE o.share_id = ? ORDER BY o.id DESC LIMIT 1
+    `).get(Number(shareId)) || null;
+}
+
+// Stellentext aus der Freigabe in die verknüpfte Radar-Chance zurückschreiben,
+// damit er dort erhalten bleibt (auch wenn die Anzeige später offline geht).
+export function syncOpportunityJobText(shareId, text) {
+    const t = (text || '').trim();
+    if (!t || !Number(shareId)) return;
+    getContentDb().prepare('UPDATE radar_opportunities SET beschreibung = ?, updated_at = ? WHERE share_id = ? AND beschreibung != ?')
+        .run(t.slice(0, 20000), Date.now(), Number(shareId), t.slice(0, 20000));
+}
+
+// Status der verknüpften Freigabe auf die Radar-Chance übertragen:
+// Absage / keine Rückmeldung → Chance „absage“ (+ Doppelansprache-Sperre aufheben).
+// Wird die Freigabe wieder geöffnet, kehrt eine so gesetzte Chance zu „beworben“ zurück.
+const SYNC_MARK = 'Freigabe: ';
+export function syncOpportunityStatusFromShare(shareId, shareStatus) {
+    const db = getContentDb();
+    const opps = db.prepare('SELECT id, company_id, status, verworfen_grund FROM radar_opportunities WHERE share_id = ?').all(Number(shareId));
+    const now = Date.now();
+    const changed = [];
+    for (const o of opps) {
+        if (shareStatus === 'absage' || shareStatus === 'keine_rueckmeldung') {
+            if (o.status === 'absage' || o.status === 'verworfen') continue;
+            const grund = SYNC_MARK + (shareStatus === 'absage' ? 'Absage' : 'Keine Rückmeldung');
+            db.prepare("UPDATE radar_opportunities SET status='absage', verworfen_grund=?, updated_at=? WHERE id=?").run(grund, now, o.id);
+            liftBlocksAfterAbsage(o.company_id);
+            changed.push(o.company_id);
+        } else if (o.status === 'absage' && (o.verworfen_grund || '').startsWith(SYNC_MARK)) {
+            db.prepare("UPDATE radar_opportunities SET status='beworben', verworfen_grund='', updated_at=? WHERE id=?").run(now, o.id);
+            changed.push(o.company_id);
+        }
+    }
+    return changed;
 }
 
 export function setOpportunityStatus(id, status, grund = '') {

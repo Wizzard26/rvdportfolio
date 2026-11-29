@@ -541,6 +541,11 @@ function migrate(database) {
     ensureColumn(database, 'shares', 'rejection_reason', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'shares', 'followup_at', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'shares', 'notes', "TEXT NOT NULL DEFAULT ''");
+    // „Warte auf Feedback“ (angekündigte Rückmeldung) und „Nachgefasst“.
+    ensureColumn(database, 'shares', 'feedback_expected_at', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'feedback_expected_note', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'followed_up_at', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'followed_up_note', "TEXT NOT NULL DEFAULT ''");
     // Reaktionen des Arbeitgebers (Terminvorschläge, Absage-Feedback).
     ensureColumn(database, 'shares', 'proposed_slots', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'shares', 'feedback_reason', "TEXT NOT NULL DEFAULT ''");
@@ -584,6 +589,16 @@ function migrate(database) {
     ensureColumn(database, 'shares', 'motivation', "TEXT NOT NULL DEFAULT ''");       // „Warum ihr" (1 Satz) → Fließtext
     ensureColumn(database, 'shares', 'mobility', "TEXT NOT NULL DEFAULT ''");         // Standort & Bereitschaft (optional)
     ensureColumn(database, 'shares', 'job_ref', "TEXT NOT NULL DEFAULT ''");          // Fundort/Referenz der Stelle (optional)
+    // Stellenanzeige als Klartext (Grundlage fürs Anschreiben; nie HTML).
+    ensureColumn(database, 'shares', 'job_text', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'job_text_url', "TEXT NOT NULL DEFAULT ''");     // Link zur Anzeige
+    ensureColumn(database, 'shares', 'job_text_source', "TEXT NOT NULL DEFAULT ''");  // ba|jsonld|html|manuell
+    ensureColumn(database, 'shares', 'job_text_at', "TEXT NOT NULL DEFAULT ''");      // YYYY-MM-DD des Einlesens
+    // Anschreiben-Entwurf (aus dem Prompt-Baukasten zurückgespielt; nur intern).
+    ensureColumn(database, 'shares', 'cover_subject', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'cover_letter', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'shares', 'cover_analysis', "TEXT NOT NULL DEFAULT ''");   // Analyse + Hinweise
+    ensureColumn(database, 'shares', 'cover_at', "TEXT NOT NULL DEFAULT ''");         // YYYY-MM-DD der Übernahme
     // Optionale Zusatz-Elemente auf der Freigabe-Seite (je Freigabe an/aus).
     // Welche Stimmen erscheinen, wird pro Freigabe einzeln zugeordnet (Tabelle share_testimonials).
     ensureColumn(database, 'shares', 'show_showcase_cta', 'INTEGER NOT NULL DEFAULT 0');    // CTA zur Showcase zeigen

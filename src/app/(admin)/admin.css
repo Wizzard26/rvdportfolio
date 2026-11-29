@@ -629,6 +629,7 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
 .an-appstatus--good { color: #1c7a43; background: rgba(63,157,90,0.14); border-color: rgba(63,157,90,0.38); }
 .an-appstatus--bad  { color: #a21f37; background: rgba(214,69,69,0.13); border-color: rgba(214,69,69,0.38); }
 .an-appstatus--info { color: #1f5a8b; background: rgba(31,111,178,0.13); border-color: rgba(31,111,178,0.36); }
+.an-appstatus--warn { color: #8a5a12; background: rgba(183,121,31,0.13); border-color: rgba(183,121,31,0.38); }
 .an-appstatus--offen{ color: var(--adm-ink-muted, #667); background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.14); }
 .an-nachfass {
     display: inline-flex; align-items: center; gap: 4px; margin-left: 8px;
@@ -730,3 +731,83 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
     .an-tiles { grid-template-columns: repeat(2, 1fr); }
     .an-grid-2 { grid-template-columns: 1fr; }
 }
+
+/* ── Freigabe-Formular: Tabs + Karten ─────────────────────────────────── */
+.an-sf { max-width: 1120px; }
+.an-sf-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.an-sf-created { font-size: 12px; color: var(--adm-ink-muted); margin-left: 4px; }
+.an-sf-bar {
+    position: sticky; top: 56px; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 0 0 16px; padding: 8px 10px;
+    background: var(--adm-surface); border: 1px solid var(--adm-border); border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(4, 21, 31, 0.06);
+}
+.an-sf-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; min-width: 0; max-width: 100%; padding-bottom: 2px; }
+.an-sf-tab {
+    position: relative; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    padding: 8px 12px; border: none; border-radius: 7px; background: transparent; cursor: pointer;
+    font: inherit; font-size: 14px; color: var(--adm-ink-soft);
+}
+.an-sf-tab:hover { background: #eef3f5; }
+.an-sf-tab.is-active { background: var(--adm-accent); color: #fff; }
+.an-sf-tab:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
+.an-sf-dot { width: 8px; height: 8px; border-radius: 50%; background: #b7791f; flex: 0 0 auto; }
+.an-sf-dot--error { background: #d64545; }
+.an-sf-tab.is-active .an-sf-dot { box-shadow: 0 0 0 2px #fff; }
+.an-sf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.an-sf-state { font-size: 13px; color: #b7791f; }
+.an-sf-state--ok { color: #2f8f52; }
+.an-sf-state--error { color: #a21f37; max-width: 360px; }
+.an-sf-panel { display: flex; flex-direction: column; gap: 16px; }
+.an-sf-panel[hidden] { display: none; }
+.an-sf-card {
+    background: var(--adm-surface); border: 1px solid var(--adm-border); border-radius: 10px;
+    padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+.an-sf-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.an-sf-card-head h2 { margin: 0; font-size: 16px; color: var(--adm-accent); }
+.an-sf-card--bare .an-sf-card-head { justify-content: flex-end; margin-bottom: -38px; }
+.an-sf-note { margin: -6px 0 0; font-size: 13px; color: var(--adm-ink-muted); }
+.an-sf-preview { margin: 0; padding: 10px 14px; background: #eef3f5; border-radius: 8px; color: var(--adm-ink-soft); }
+.an-sf-preview a { display: inline-flex; align-items: center; gap: 4px; color: var(--adm-accent); font-weight: 600; }
+/* Fieldsets innerhalb einer Karte: kein zweiter Rahmen, Legende als Zwischenüberschrift. */
+.an-sf-card fieldset.an-checkgroup { border: none; padding: 0; }
+.an-sf-card fieldset.an-checkgroup legend { padding: 0; margin-bottom: 8px; font-size: 14px; color: var(--adm-ink); }
+.an-sf-card--bare fieldset.an-checkgroup legend { font-size: 16px; color: var(--adm-accent); padding-right: 200px; }
+.an-sf-card fieldset.an-checkgroup + fieldset.an-checkgroup { border-top: 1px solid var(--adm-border); padding-top: 14px; }
+.an-vis {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 10px;
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.an-vis--public { background: rgba(63, 157, 90, 0.13); color: #2f7d4a; }
+.an-vis--intern { background: #eceff1; color: #55656d; }
+.an-vis--pdf { background: rgba(63, 104, 126, 0.13); color: var(--adm-accent); }
+.an-vis--mixed { background: rgba(183, 121, 31, 0.13); color: #9a6618; }
+.an-linkbtn { border: none; background: none; padding: 0; font: inherit; color: var(--adm-accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
+@media (max-width: 600px) {
+    .an-sf-card { padding: 14px; }
+    .an-sf-card .an-field-row { grid-template-columns: 1fr; }
+    .an-sf-card--bare .an-sf-card-head { margin-bottom: 0; }
+    .an-sf-card--bare fieldset.an-checkgroup legend { padding-right: 0; }
+    .an-sf-bar { padding: 6px; gap: 6px; }
+    .an-sf-tab { padding: 7px 10px; }
+    .an-sf-actions { width: 100%; justify-content: flex-end; gap: 6px; }
+    .an-sf-cancel, .an-sf-state:not(.an-sf-state--error) { display: none; }
+    .an-sf-state--error { flex: 1 1 100%; }
+}
+.an-sf-card p.an-muted { font-size: 14px; margin: 0; }
+.an-sf-card .an-days-input { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--adm-border); border-radius: 6px; width: 90px; }
+.an-sf-card [hidden] { display: none !important; }
+.an-sf-substatus { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: #f5f8f9; border: 1px solid var(--adm-border); border-radius: 8px; }
+.an-sf-sublabel { font-size: 13px; color: var(--adm-ink-soft); }
+.an-sf-substatus .an-inline-days { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.an-sf-substatus .an-date-input { flex: 1 1 150px; }
+/* Anschreiben-Assistent: KI-Direktanbindung + Prüfhinweise */
+.an-cl-ai { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--adm-border); padding-top: 14px; }
+.an-cl-ai-settings { margin-top: 4px; }
+.an-cl-ai-settings > summary { cursor: pointer; font-size: 13px; color: var(--adm-ink-soft); }
+.an-cl-ai-settings[open] > summary { margin-bottom: 10px; }
+.an-cl-ai-settings fieldset { margin-bottom: 10px; }
+.an-cl-warnings ul { margin: 6px 0 0; padding-left: 20px; }
+.an-cl-warnings strong { display: inline-flex; align-items: center; gap: 6px; }

@@ -51,7 +51,7 @@ export const showcaseProjects = [
         "headline": "Erlebniswelt-Elemente für flexible Content-Inszenierung",
         "intro": [
             "Für ein Shopware-Projekt entwickelte ich maßgeschneiderte Erlebniswelten-Elemente, die den Redakteuren ermöglichen, Inhalte flexibel und visuell ansprechend zu gestalten – ohne zusätzliche Plugins oder manuelles Styling. Die Elemente basieren auf einem angepassten Grid-System, sind responsive aufgebaut und lassen sich vielseitig kombinieren.",
-            "Oft stoßen Redakteure schnell an gestalterische Grenzen – insbesondere, wenn Inhalte visuell unterschiedlich präsentiert werden sollen, aber auf ein konsistentes Design Rücksicht genommen werden muss. Die Herausforderung bestand darin, mehrere Layout-Varianten zu entwickeln, die eigenständig funktionieren, sich aber dennoch nahtlos in das Gesamtbild einfügen.",
+            "Oft stoßen Redakteure schnell an gestalterische Grenzen – insbesondere, wenn Inhalte visuell unterschiedlich präsentiert werden sollen, aber auf ein konsistentes Design Rücksicht genommen werden muss. Die Herausforderung bestand darin, mehrere Layout-Varianten zu entwickeln, die eigenständig funktionieren, sich aber dennoch stimmig in das Gesamtbild einfügen.",
             "Jedes Element basiert auf einem flexiblen Grid-Fundament und wurde gezielt für die Redaktionsarbeit optimiert. Die Bedienung in Shopware bleibt intuitiv – Inhalte können einfach per Drag & Drop gepflegt werden."
         ],
         "features": [],
@@ -127,12 +127,12 @@ export const showcaseProjects = [
         "name": "Shopware 5 & 6 Chatbot",
         "headline": "Chatbot4You Integration für Shopware 5 & 6",
         "intro": [
-            "Entwicklung eines Shopware-Plugins zur nahtlosen Einbindung des Chat4You-Chatbots inklusive API-Anbindung und Cookie-Verwaltung.",
+            "Entwicklung eines Shopware-Plugins zur direkten Einbindung des Chat4You-Chatbots inklusive API-Anbindung und Cookie-Verwaltung.",
             "Dieses Plugin erweitert Shopware 5 und 6 um eine voll integrierte Live-Chat- und Chatbot-Lösung über den Anbieter Chat4You. Es ermöglicht Shopbetreibern eine direkte Kommunikation mit ihren Kunden – entweder über den Kundenservice oder automatisiert über vordefinierte Bot-Antworten.",
             "Durch die Integration wird der Kundenservice deutlich entlastet und gleichzeitig verbessert – Kunden erhalten schnell Antworten auf ihre Fragen, während der Support gezielt dort eingreifen kann, wo es nötig ist. Die Lösung ist datenschutzkonform, effizient und einfach zu administrieren."
         ],
         "features": [
-            "Nahtlose Einbindung: Integration des Chat4You-Dienstes über API",
+            "Direkte Einbindung: Integration des Chat4You-Dienstes über API",
             "Cookie-Handling inklusive: DSGVO-konforme Einbindung mit entsprechender Cookie-Verwaltung",
             "Automatisierte Antworten: Der Bot kann häufig gestellte Fragen direkt im Shop beantworten",
             "Live-Support-Funktion: Direkte Kommunikation zwischen Kunden und Supportteam möglich",
