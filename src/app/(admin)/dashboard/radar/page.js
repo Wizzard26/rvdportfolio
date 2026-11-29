@@ -1,6 +1,6 @@
 import { requireAdminPage } from '@/lib/adminAuth';
 import Link from 'next/link';
-import { FiPlus, FiExternalLink, FiLock, FiTrash2, FiShield, FiUploadCloud, FiArchive, FiRotateCcw, FiCheckCircle, FiBookmark, FiGitMerge, FiSlash, FiEdit3 } from 'react-icons/fi';
+import { FiPlus, FiExternalLink, FiLock, FiTrash2, FiShield, FiUploadCloud, FiArchive, FiRotateCcw, FiCheckCircle, FiBookmark, FiGitMerge, FiSlash, FiEdit3, FiSearch } from 'react-icons/fi';
 import { getCompanies, getOpportunities, getContactsDueForDeletion, countCompaniesToRescan, countCompanies, countCompaniesForJobScan, countMerkliste, countDuplicateGroups, countSuspiciousCompanyNames, countCompaniesForStellenCheck, RADAR_SORTS, SEIT_FILTER } from '@/lib/content/radarStore';
 import { deleteCompanyAction, deleteContactAction, archiveCompanyAction, markBeworbenAction, verwerfenCompanyAction, toggleMerklisteAction } from '@/lib/content/radarActions';
 import RadarRowActions from '@/components/analytics/RadarRowActions';
@@ -115,6 +115,7 @@ export default async function RadarPage({ searchParams }) {
                     <Link href="/dashboard/radar/merkliste" className="an-btn-secondary"><FiBookmark aria-hidden="true" /> Merkliste{merkCount ? ` (${formatNumber(merkCount)})` : ''}</Link>
                     {dupGroups > 0 && <Link href="/dashboard/radar/duplikate" className="an-btn-secondary"><FiGitMerge aria-hidden="true" /> Duplikate ({formatNumber(dupGroups)})</Link>}
                     {nameIssues > 0 && <Link href="/dashboard/radar/namen" className="an-btn-secondary"><FiEdit3 aria-hidden="true" /> Firmennamen prüfen ({formatNumber(nameIssues)})</Link>}
+                    <Link href="/dashboard/radar/quellen" className="an-btn-secondary"><FiSearch aria-hidden="true" /> Weitere Quellen (Test)</Link>
                     <Link href="/dashboard/radar/new" className="an-btn-secondary"><FiPlus aria-hidden="true" /> Manuell anlegen</Link>
                 </div>
             </div>

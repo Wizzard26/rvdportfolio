@@ -444,6 +444,30 @@ function absorbIntoOpp(db, idx, o, { url = '', refnr = '', veroeffentlicht = '' 
     return 'known';
 }
 
+// Testseite „Weitere Quellen“: Ist die Stelle bzw. die Firma schon im Radar?
+// jobs: einheitliche Datensätze aus jobSources.js. Liefert je Job
+// { known: 'stelle' | 'firma' | '', companyId, companyName, oppId }.
+export function annotateKnownJobs(jobs = []) {
+    const db = getContentDb();
+    const companies = db.prepare('SELECT id, name, domain, plz FROM radar_companies').all();
+    const byDomain = new Map(companies.filter((c) => c.domain).map((c) => [c.domain.toLowerCase(), c]));
+    const byKey = new Map();
+    for (const c of companies) { const k = companyKey(c.name); if (k && k.length >= 3 && !byKey.has(k)) byKey.set(k, c); }
+    const idx = buildOppIndex(db);
+    return jobs.map((j) => {
+        const dom = (j.companyDomain || '').toLowerCase().replace(/^www\./, '');
+        const company = (dom && byDomain.get(dom)) || byKey.get(companyKey(j.company))
+            || companies.find((c) => sameCompany({ name: j.company }, c)) || null;
+        const opp = matchOpp(idx, { companyId: company?.id || 0, titel: j.title, url: j.url });
+        return {
+            known: opp ? 'stelle' : (company ? 'firma' : ''),
+            companyId: opp?.company_id || company?.id || 0,
+            companyName: company?.name || '',
+            oppId: opp?.id || 0,
+        };
+    });
+}
+
 // Für den Hinweis beim manuellen Anlegen: vorhandene gleiche Stelle (mit Firmenname).
 export function findDuplicateOpportunity({ companyId, titel = '', url = '' }) {
     if (!String(titel).trim() && !String(url).trim()) return null;

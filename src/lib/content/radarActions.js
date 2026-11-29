@@ -7,7 +7,7 @@ import {
     createCompany, updateCompany, deleteCompany, archiveCompany,
     createOpportunity, setOpportunityStatus, deleteOpportunity, rescoreOpportunity,
     addContact, deleteContact, addOutreachBlock, liftBlocksAfterAbsage, saveFingerprint, createShareFromOpportunity,
-    markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies,
+    markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies, annotateKnownJobs,
     parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan,
     saveDiscovery, parseDomainList, importDomainList,
     getCompaniesForJobScan, countCompaniesForJobScan, markJobScanned,
@@ -20,6 +20,7 @@ import { getShare, setShareJobText } from '@/lib/content/sharesStore';
 import { fetchJobText } from '@/lib/content/jobText';
 import { checkCompanyJobs } from '@/lib/content/radarStellenCheck';
 import { fingerprintUrl, scrapeCareerJobs, suggestCompanyName } from '@/lib/content/radarFingerprint';
+import { searchJobSource } from '@/lib/content/jobSources';
 import { ccDetect } from '@/lib/content/radarCommonCrawl';
 import { searchArbeitsagentur, fetchJobDetail } from '@/lib/content/radarBundesagentur';
 
@@ -167,6 +168,28 @@ export async function mergeCompaniesAction(formData) {
     revalidatePath('/dashboard/radar/duplikate');
     revalidatePath('/dashboard/radar');
     if (survivor) revalidatePath(`/dashboard/radar/${survivor}`);
+}
+
+// Testseite „Weitere Quellen“: eine Quelle abfragen und markieren, was schon im
+// Radar steht. Liest nur — legt nichts an.
+export async function probeJobSourceAction({ source = '', q = '', limit = 25 } = {}) {
+    await requireAdmin();
+    const res = await searchJobSource(String(source), { q, limit });
+    if (!res.ok) return res;
+    const marks = annotateKnownJobs(res.jobs);
+    const jobs = res.jobs.map((j, i) => ({ ...j, ...marks[i] }));
+    const de = jobs.filter((j) => !j.country || /^(de|deu|germany|deutschland)$/i.test(j.country));
+    return {
+        ok: true, jobs,
+        stats: {
+            total: jobs.length, de: de.length,
+            neu: jobs.filter((j) => !j.known).length,
+            firma: jobs.filter((j) => j.known === 'firma').length,
+            stelle: jobs.filter((j) => j.known === 'stelle').length,
+            mitDomain: jobs.filter((j) => j.companyDomain).length,
+            mitBeschreibung: jobs.filter((j) => j.description).length,
+        },
+    };
 }
 
 // Firmennamen-Prüfung: Vorschläge live ermitteln (Startseite + Impressum, robots-
