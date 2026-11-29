@@ -74,7 +74,7 @@ export default function RadarSourceProbe({ sources = [] }) {
                         <input type="number" min="1" max={source === 'theirstack' ? 25 : 100} value={limit} onChange={(e) => setLimit(e.target.value)} className="an-days-input" /></label>
                     <div className="an-form-actions" style={{ marginTop: 0 }}>
                         <button type="submit" className="an-btn-primary" disabled={pending || !current?.ready}>
-                            <FiSearch aria-hidden="true" /> {pending ? 'Frage ab …' : 'Abfragen (nur ansehen)'}
+                            <FiSearch aria-hidden="true" /> {pending ? 'Frage ab …' : 'Stellen abfragen'}
                         </button>
                     </div>
                 </div>
@@ -85,6 +85,7 @@ export default function RadarSourceProbe({ sources = [] }) {
                 {current && <p className="an-sf-note" style={{ margin: 0 }}>{current.note}{!current.ready && ` – bitte ${current.keyEnv} in der Server-Konfiguration eintragen.`}</p>}
             </form>
 
+            {!res && <p className="an-sf-note" style={{ marginTop: 12 }}>Nach der Abfrage erscheinen die Stellen mit Haken – über „… ausgewählte ins Radar übernehmen“ legst du sie als Firma + Chance an.</p>}
             {res && !res.ok && <p className="an-form-error" role="status" style={{ marginTop: 12 }}>{res.error}</p>}
             {res?.ok && (
                 <div style={{ marginTop: 16 }}>
