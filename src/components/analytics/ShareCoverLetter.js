@@ -1,14 +1,17 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
-import { FiCheck, FiClipboard, FiCopy, FiExternalLink } from 'react-icons/fi';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { FiAlertTriangle, FiCheck, FiClipboard, FiCopy, FiCpu, FiExternalLink } from 'react-icons/fi';
 import { buildCoverLetterPromptAction } from '@/lib/content/jobTextActions';
 import { REQUIRED_SECTIONS, parseCoverLetterAnswer } from '@/lib/coverLetterParse';
 import { buildShareText } from '@/lib/shareTemplate';
 import ShareFormCard from '@/components/analytics/ShareFormCard';
+import ShareAiSettings from '@/components/analytics/ShareAiSettings';
+import { checkCoverLetter } from '@/lib/coverLetterRules';
+import { getAiStatusAction, generateCoverLetterAction } from '@/lib/content/aiActions';
 
 // Anschreiben-Assistent ohne KI-API: (1) Prompt aus Stellentext + Eckdaten +
-// Profil erzeugen und kopieren, (2) in Claude.ai einfügen, (3) die Antwort hier
+// Profil erzeugen und kopieren, (2) in Claude.ai o. ä. einfügen, (3) die Antwort hier
 // einfügen → „Warum ihr“, Betreff, Anschreiben und Analyse landen in den Feldern.
 // Gespeichert wird erst mit „Speichern“ der Freigabe.
 
@@ -57,7 +60,7 @@ function contactFromAnalysis(analysis) {
     return { gender: 'divers', name: clean };
 }
 
-// Felder, ohne die Claude Wünsche wie Teilzeit/Remote/Eintritt nicht berücksichtigen kann.
+// Felder, ohne die die KI Wünsche wie Teilzeit/Remote/Eintritt nicht berücksichtigen kann.
 function missingFacts(v) {
     const miss = [];
     if (!String(v.availability || '').trim()) miss.push('Verfügbarkeit');
@@ -82,6 +85,19 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '', 
     const [copied, setCopied] = useState('');
 
     const [pending, startTransition] = useTransition();
+    // KI-Direktanbindung (optional): Status laden, erzeugen, Ergebnis-Info.
+    const [ai, setAi] = useState(null);
+    const [aiPending, startAi] = useTransition();
+    const [aiMsg, setAiMsg] = useState(null);
+    useEffect(() => { getAiStatusAction().then(setAi).catch(() => setAi(null)); }, []);
+    // Sekundenzähler während die KI schreibt (Gratis-Modelle brauchen teils über eine Minute).
+    const [aiSeconds, setAiSeconds] = useState(0);
+    useEffect(() => {
+        if (!aiPending) return undefined;
+        setAiSeconds(0);
+        const t = setInterval(() => setAiSeconds((s) => s + 1), 1000);
+        return () => clearInterval(t);
+    }, [aiPending]);
     const promptRef = useRef(null);
     const letterRef = useRef(null);
 
@@ -97,16 +113,32 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '', 
             const ok = await copyText(res.prompt, promptRef.current);
             const miss = missingFacts(formValues);
             const note = miss.length
-                ? ` Hinweis: ${miss.join(', ')} ${miss.length > 1 ? 'sind' : 'ist'} in der Freigabe leer — ${miss.includes('Ansprechpartner') && miss.length === 1 ? 'Claude sucht ihn in der Anzeige.' : 'dann erwähnt das Anschreiben z. B. Teilzeit- oder Remote-Wünsche nicht. Ggf. erst ausfüllen und neu erzeugen.'}`
+                ? ` Hinweis: ${miss.join(', ')} ${miss.length > 1 ? 'sind' : 'ist'} in der Freigabe leer — ${miss.includes('Ansprechpartner') && miss.length === 1 ? 'die KI sucht ihn in der Anzeige.' : 'dann erwähnt das Anschreiben z. B. Teilzeit- oder Remote-Wünsche nicht. Ggf. erst ausfüllen und neu erzeugen.'}`
                 : '';
             setPromptMsg(ok
-                ? { ok: true, text: `Prompt kopiert (${res.prompt.length.toLocaleString('de-DE')} Zeichen). Jetzt in Claude.ai einfügen und die Antwort unten zurückkopieren.${note}` }
+                ? { ok: true, text: `Prompt kopiert (${res.prompt.length.toLocaleString('de-DE')} Zeichen). Jetzt in Claude.ai (oder eine andere KI) einfügen und die Antwort unten zurückkopieren.${note}` }
                 : { ok: false, text: 'Kopieren nicht möglich — bitte den Prompt in der Vorschau markieren und von Hand kopieren.' });
         });
     };
 
-    const applyAnswer = () => {
-        const parts = parseCoverLetterAnswer(answer);
+    const generate = (which = 'primary') => {
+        setAiMsg(null);
+        setAnswerMsg(null);
+        startAi(async () => {
+            const res = await generateCoverLetterAction(readForm(formRef?.current), { laenge, ton, fokus, shareUrl }, which);
+            if (!res?.ok) { setAiMsg({ ok: false, text: res?.error || 'KI-Anfrage fehlgeschlagen.' }); return; }
+            setAnswer(res.text);
+            applyAnswer(res.text);
+            setAi((a) => (a ? { ...a, usedToday: (a.usedToday || 0) + 1 } : a));
+            setAiMsg({
+                ok: true,
+                text: `Erzeugt mit ${res.model} in ${Math.round(res.ms / 1000)} s${res.fallbackUsed ? ` (Ersatzmodell – ${res.errors.join(' · ')})` : ''}.`,
+            });
+        });
+    };
+
+    const applyAnswer = (text = answer) => {
+        const parts = parseCoverLetterAnswer(text);
         const missing = REQUIRED_SECTIONS.filter((s) => !parts[s]);
         if (missing.length) {
             setAnswerMsg({ ok: false, text: `In der Antwort fehlen Abschnitte: ${missing.join(', ')}. Bitte die komplette Antwort mit den „=== … ===“-Markierungen einfügen.` });
@@ -153,7 +185,7 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '', 
         setCoverAt(today());
         setAnswer('');
         onFilled?.(['stelle', 'anschreiben', 'seite']);
-        setAnswerMsg({ ok: true, goto: true, text: `Übernommen: ${filled.join(', ')} (Tab „Seiteninhalt“), Betreff und Anschreiben (unten).${contactNote}${messageNote} Bitte prüfen und die Freigabe speichern.` });
+        setAnswerMsg({ ok: true, goto: true, warnings: checkCoverLetter(parts), text: `Übernommen: ${filled.join(', ')} (Tab „Seiteninhalt“), Betreff und Anschreiben (unten).${contactNote}${messageNote} Bitte prüfen und die Freigabe speichern.` });
     };
 
     const copyLetter = async () => {
@@ -167,7 +199,7 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '', 
             <input type="hidden" name="cover_at" value={coverAt} />
 
             <ShareFormCard title="1. Prompt erzeugen" kind="intern"
-                           note="Stellentext + Eckdaten dieser Freigabe + dein Profil (Vita, Skills, Showcase, Referenzen) → Prompt für Claude.ai, ohne KI-Kosten.">
+                           note="Stellentext + Eckdaten dieser Freigabe + dein Profil (Vita, Skills, Showcase, Referenzen) → Prompt. Entweder kopieren und in eine KI deiner Wahl einfügen – oder direkt per KI-Anbindung erzeugen lassen.">
 
             <div className="an-field-row">
                 <label className="an-field"><span>Länge</span>
@@ -202,15 +234,39 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '', 
                     <textarea ref={promptRef} readOnly rows={12} value={prompt} style={{ width: '100%', marginTop: 8, fontFamily: 'ui-monospace, monospace', fontSize: 12 }} />
                 </details>
             )}
+
+            <div className="an-cl-ai">
+                {ai?.ready ? (
+                    <div className="an-form-actions" style={{ justifyContent: 'flex-start', gap: 8, flexWrap: 'wrap', marginTop: 0 }}>
+                        <button type="button" className="an-btn-primary" onClick={() => generate('primary')} disabled={aiPending || pending}>
+                            <FiCpu aria-hidden="true" /> {aiPending ? 'KI schreibt …' : 'Direkt mit KI erzeugen & übernehmen'}
+                        </button>
+                        {ai.settings.fallback.model && (
+                            <button type="button" className="an-btn-secondary" onClick={() => generate('fallback')} disabled={aiPending || pending}
+                                    title="Zum Vergleich mit dem Ersatzmodell schreiben lassen">
+                                Mit Ersatzmodell
+                            </button>
+                        )}
+                        <span className="an-muted">{ai.settings.primary.model} · heute {ai.usedToday}/{ai.settings.dailyLimit}</span>
+                    </div>
+                ) : (
+                    <p className="an-muted" style={{ margin: 0 }}>
+                        {ai?.providers?.length ? 'KI-Direktanbindung: Modell in den KI-Einstellungen wählen.' : 'KI-Direktanbindung: Schlüssel in der Server-Konfiguration eintragen (z. B. AI_GEMINI_API_KEY), dann hier das Modell wählen.'}
+                    </p>
+                )}
+                {aiPending && <p className="an-card-note" role="status" style={{ margin: '8px 0 0' }}>KI schreibt seit {aiSeconds} s – meist 20–70 s; ist das Hauptmodell überlastet, springt nach spätestens 75 s das Ersatzmodell ein.</p>}
+                {aiMsg && <p className={aiMsg.ok ? 'an-card-note' : 'an-form-error'} role="status" style={{ margin: '8px 0 0' }}>{aiMsg.text}</p>}
+                {ai && <ShareAiSettings status={ai} onSaved={(settings) => setAi((a) => ({ ...a, settings, ready: !!settings.primary.model }))} />}
+            </div>
             </ShareFormCard>
 
             <ShareFormCard title="2. Antwort übernehmen" kind="intern"
-                           note="Komplette Antwort aus Claude.ai einfügen. Ersetzt „Warum ihr“, Betreff und Anschreiben; Ansprechpartner, Skills und Besonderheiten nur, wenn leer; den Seitentext nur, wenn er unverändert ist.">
-            <label className="an-field"><span>Antwort von Claude einfügen</span>
+                           note="Komplette Antwort der KI einfügen (bei der Direktanbindung passiert das automatisch). Ersetzt „Warum ihr“, Betreff und Anschreiben; Ansprechpartner, Skills und Besonderheiten nur, wenn leer; den Seitentext nur, wenn er unverändert ist.">
+            <label className="an-field"><span>Antwort der KI einfügen</span>
                 <textarea rows={answer ? 10 : 3} value={answer} onChange={(e) => setAnswer(e.target.value)}
                           placeholder="Komplette Antwort hier einfügen (mit den Abschnitten === ANALYSE ===, === WARUM_IHR === …)" /></label>
             <div className="an-form-actions" style={{ justifyContent: 'flex-start' }}>
-                <button type="button" className="an-btn-secondary" onClick={applyAnswer} disabled={!answer.trim()}>
+                <button type="button" className="an-btn-secondary" onClick={() => applyAnswer()} disabled={!answer.trim()}>
                     <FiCheck aria-hidden="true" /> Antwort übernehmen
                 </button>
             </div>
@@ -221,6 +277,12 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '', 
                         <> <button type="button" className="an-linkbtn" onClick={() => onGoto('seite')}>Seiteninhalt ansehen →</button></>
                     )}
                 </p>
+            )}
+            {answerMsg?.warnings?.length > 0 && (
+                <div className="an-form-error an-cl-warnings" role="status">
+                    <strong><FiAlertTriangle aria-hidden="true" /> Bitte nachbessern:</strong>
+                    <ul>{answerMsg.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+                </div>
             )}
             </ShareFormCard>
 

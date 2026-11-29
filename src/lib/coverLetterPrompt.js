@@ -15,6 +15,7 @@ import { getActiveTestimonials } from '@/lib/content/testimonialsStore';
 import { skillSet } from '@/lib/skillset';
 import { siteConfig } from '@/lib/seo';
 import { WORK_MODEL_LABELS, employmentText, salaryText, salaryTierLines } from '@/lib/shareTemplate';
+import { BANNED_PHRASES } from '@/lib/coverLetterRules';
 
 const clean = (s) => (s || '').toString().replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const oneLine = (s) => clean(s).replace(/\s*\n\s*/g, ' ');
@@ -141,7 +142,7 @@ export function buildCoverLetterPrompt(d = {}, options = {}) {
 - Renés Freelance-/Agentur-Hintergrund als Stärke einordnen (Kundennähe, Eigenverantwortung, breite Shopware-Praxis), ohne zu übertreiben.
 - Schluss: Verfügbarkeit/Arbeitsmodell nur, wenn in den Eckdaten vorhanden; Gehalt nur, wenn die Anzeige ausdrücklich danach fragt. Ein klarer, selbstbewusster Gesprächswunsch, ohne unterwürfigen Konjunktiv. Optional ein Satz zum persönlichen Link mit Unterlagen und Arbeitsproben.
 - Stil: aktive Verben, konkrete Substantive, Satzlängen bewusst variieren, kurze Absätze. Formulierungen der Anzeige nicht wörtlich zurückspiegeln, sondern mit eigenen Worten aufgreifen.
-- Verboten (wirken austauschbar/KI-typisch): „hiermit bewerbe ich mich“, „mit großem Interesse habe ich“, „Ihre Anzeige hat mich sofort angesprochen“, „teamfähig, belastbar, flexibel“, „ergebnisorientiert“, „leidenschaftlich“, „Leidenschaft für“, „brenne für“, „dynamisches Umfeld“, „spannende Herausforderung“, „Mehrwert“, „Synergien“, „nahtlos“, „maßgeschneidert“, „eintauchen“, „in der heutigen schnelllebigen Welt“, „ich bin überzeugt, die ideale Besetzung zu sein“, „Ich freue mich darauf, von Ihnen zu hören“; außerdem Dreier-Aufzählungen im Gleichtakt, Gedankenstrich-Ketten und Ausrufezeichen.
+- Verboten (wirken austauschbar/KI-typisch): ${BANNED_PHRASES.map((p) => `„${p}“`).join(', ')}; außerdem Dreier-Aufzählungen im Gleichtakt, Gedankenstrich-Ketten und Ausrufezeichen.
 - Grußformel: Sie → „Mit freundlichen Grüßen“, Du → „Viele Grüße“; darunter „René van Dinter“.
 ${fokus ? `\n# Schwerpunkt-Wunsch von René\n${fokus}\n` : ''}
 # Ausgabeformat (exakt so, nichts davor oder danach, keine Markdown-Formatierung im Anschreiben)

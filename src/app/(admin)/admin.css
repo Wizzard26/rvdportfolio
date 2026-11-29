@@ -803,3 +803,11 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
 .an-sf-sublabel { font-size: 13px; color: var(--adm-ink-soft); }
 .an-sf-substatus .an-inline-days { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .an-sf-substatus .an-date-input { flex: 1 1 150px; }
+/* Anschreiben-Assistent: KI-Direktanbindung + Prüfhinweise */
+.an-cl-ai { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--adm-border); padding-top: 14px; }
+.an-cl-ai-settings { margin-top: 4px; }
+.an-cl-ai-settings > summary { cursor: pointer; font-size: 13px; color: var(--adm-ink-soft); }
+.an-cl-ai-settings[open] > summary { margin-bottom: 10px; }
+.an-cl-ai-settings fieldset { margin-bottom: 10px; }
+.an-cl-warnings ul { margin: 6px 0 0; padding-left: 20px; }
+.an-cl-warnings strong { display: inline-flex; align-items: center; gap: 6px; }

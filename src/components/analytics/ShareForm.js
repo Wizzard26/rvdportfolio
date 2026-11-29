@@ -238,6 +238,7 @@ export default function ShareForm({ action, share, documents = [], testimonials 
 
     const handleChange = (e) => {
         refreshSalary();
+        if (e.target.closest?.('[data-no-dirty]')) return; // z. B. KI-Einstellungen (eigene Speicherung)
         const t = e.target.closest?.('[data-tab]')?.dataset.tab;
         if (t && !dirty[t]) setDirty((d) => ({ ...d, [t]: true }));
         if (saved) setSaved(false);
