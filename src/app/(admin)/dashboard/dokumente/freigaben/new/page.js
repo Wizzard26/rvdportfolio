@@ -24,10 +24,8 @@ export default async function NewShare() {
                     <h1>Neue Freigabe</h1>
                 </div>
             </div>
-            <section className="an-card an-card-form">
-                <ShareForm action={createShareAction} documents={documents} testimonials={testimonials} privateRefs={privateRefs}
-                           initial={applyShareDefaults({}, defaults)} defaults={defaults} />
-            </section>
+            <ShareForm action={createShareAction} documents={documents} testimonials={testimonials} privateRefs={privateRefs}
+                       initial={applyShareDefaults({}, defaults)} defaults={defaults} />
         </div>
     );
 }

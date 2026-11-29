@@ -5,6 +5,7 @@ import { FiCheck, FiClipboard, FiCopy, FiExternalLink } from 'react-icons/fi';
 import { buildCoverLetterPromptAction } from '@/lib/content/jobTextActions';
 import { REQUIRED_SECTIONS, parseCoverLetterAnswer } from '@/lib/coverLetterParse';
 import { buildShareText } from '@/lib/shareTemplate';
+import ShareFormCard from '@/components/analytics/ShareFormCard';
 
 // Anschreiben-Assistent ohne KI-API: (1) Prompt aus Stellentext + Eckdaten +
 // Profil erzeugen und kopieren, (2) in Claude.ai einfügen, (3) die Antwort hier
@@ -65,7 +66,7 @@ function missingFacts(v) {
     return miss;
 }
 
-export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }) {
+export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '', onGoto, onFilled }) {
     const [laenge, setLaenge] = useState('standard');
     const [ton, setTon] = useState('auto');
     const [fokus, setFokus] = useState('');
@@ -129,8 +130,8 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
         if (found && el?.contact && !el.contact.value.trim() && !el.contact_gender?.value) {
             el.contact.value = found.name;
             if (el.contact_gender) el.contact_gender.value = found.gender;
-            contactNote = found.gender === 'team' ? ' Anrede auf „An das Team“ gesetzt.'
-                : ` Ansprechpartner übernommen: ${found.gender === 'frau' ? 'Frau ' : found.gender === 'herr' ? 'Herr ' : ''}${found.name}.`;
+            contactNote = found.gender === 'team' ? ' Anrede auf „An das Team“ gesetzt (Tab „Stelle & Firma“).'
+                : ` Ansprechpartner übernommen (Tab „Stelle & Firma“): ${found.gender === 'frau' ? 'Frau ' : found.gender === 'herr' ? 'Herr ' : ''}${found.name}.`;
         }
         // Keyfacts: nur leere Felder füllen.
         if (parts.SKILLS && el?.skills && !el.skills.value.trim()) {
@@ -151,7 +152,8 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
         setAnalysis([parts.ANALYSE, parts.HINWEISE && `Hinweise:\n${parts.HINWEISE}`].filter(Boolean).join('\n\n'));
         setCoverAt(today());
         setAnswer('');
-        setAnswerMsg({ ok: true, text: `Übernommen: ${filled.join(', ')}, Betreff und Anschreiben.${contactNote}${messageNote} Bitte prüfen und die Freigabe speichern.` });
+        onFilled?.(['stelle', 'anschreiben', 'seite']);
+        setAnswerMsg({ ok: true, goto: true, text: `Übernommen: ${filled.join(', ')} (Tab „Seiteninhalt“), Betreff und Anschreiben (unten).${contactNote}${messageNote} Bitte prüfen und die Freigabe speichern.` });
     };
 
     const copyLetter = async () => {
@@ -161,16 +163,11 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
     };
 
     return (
-        <fieldset className="an-field an-checkgroup">
-            <legend>Anschreiben-Assistent <span className="an-muted">(Prompt für Claude.ai, ohne KI-Kosten)</span></legend>
-
+        <>
             <input type="hidden" name="cover_at" value={coverAt} />
 
-            <p className="an-card-note" style={{ margin: '0 0 8px' }}>
-                <strong>1.</strong> Prompt erzeugen (Stellentext + Eckdaten dieser Freigabe + dein Profil aus Vita, Skills, Showcase und Referenzen) ·{' '}
-                <strong>2.</strong> in Claude.ai einfügen ·{' '}
-                <strong>3.</strong> Antwort hier einfügen und übernehmen.
-            </p>
+            <ShareFormCard title="1. Prompt erzeugen" kind="intern"
+                           note="Stellentext + Eckdaten dieser Freigabe + dein Profil (Vita, Skills, Showcase, Referenzen) → Prompt für Claude.ai, ohne KI-Kosten.">
 
             <div className="an-field-row">
                 <label className="an-field"><span>Länge</span>
@@ -205,7 +202,10 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
                     <textarea ref={promptRef} readOnly rows={12} value={prompt} style={{ width: '100%', marginTop: 8, fontFamily: 'ui-monospace, monospace', fontSize: 12 }} />
                 </details>
             )}
+            </ShareFormCard>
 
+            <ShareFormCard title="2. Antwort übernehmen" kind="intern"
+                           note="Komplette Antwort aus Claude.ai einfügen. Ersetzt „Warum ihr“, Betreff und Anschreiben; Ansprechpartner, Skills und Besonderheiten nur, wenn leer; den Seitentext nur, wenn er unverändert ist.">
             <label className="an-field"><span>Antwort von Claude einfügen</span>
                 <textarea rows={answer ? 10 : 3} value={answer} onChange={(e) => setAnswer(e.target.value)}
                           placeholder="Komplette Antwort hier einfügen (mit den Abschnitten === ANALYSE ===, === WARUM_IHR === …)" /></label>
@@ -215,9 +215,19 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
                 </button>
             </div>
             {answerMsg && (
-                <p className={answerMsg.ok ? 'an-card-note' : 'an-form-error'} role="status" style={{ margin: '8px 0' }}>{answerMsg.text}</p>
+                <p className={answerMsg.ok ? 'an-card-note' : 'an-form-error'} role="status" style={{ margin: '8px 0' }}>
+                    {answerMsg.text}
+                    {answerMsg.goto && onGoto && (
+                        <> <button type="button" className="an-linkbtn" onClick={() => onGoto('seite')}>Seiteninhalt ansehen →</button></>
+                    )}
+                </p>
             )}
+            </ShareFormCard>
 
+            <ShareFormCard title="3. Anschreiben" kind="pdf" note="Betreff und Text für das PDF in Adobe. Erscheint nicht auf der Freigabe-Seite.">
+            {!(letter || subject || analysis) && (
+                <p className="an-muted" style={{ margin: 0 }}>Noch kein Anschreiben – erscheint hier nach „Antwort übernehmen“.</p>
+            )}
             {(letter || subject || analysis) && (
                 <>
                     <label className="an-field"><span>Betreff {coverAt && <span className="an-muted">— Entwurf vom {fmtDate(coverAt)}</span>}</span>
@@ -242,6 +252,7 @@ export default function ShareCoverLetter({ values = {}, formRef, shareUrl = '' }
                     <input type="hidden" name="cover_analysis" value="" />
                 </>
             )}
-        </fieldset>
+            </ShareFormCard>
+        </>
     );
 }

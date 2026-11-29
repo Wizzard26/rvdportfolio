@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { FiDownload, FiExternalLink } from 'react-icons/fi';
 import { fetchJobTextAction } from '@/lib/content/jobTextActions';
+import ShareFormCard from '@/components/analytics/ShareFormCard';
 
 // Stellenanzeige in der Freigabe-Bearbeitung: Link einlesen (Bundesagentur-API,
 // Firmen-Website, Bewerbermanagement) oder Text von Hand einfügen. Der Text wird
@@ -19,7 +20,7 @@ const isUrl = (s) => /^https?:\/\//i.test((s || '').trim());
 const today = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE') : '');
 
-export default function ShareJobText({ values = {}, shareId = 0, radarUrl = '', formRef }) {
+export default function ShareJobText({ values = {}, shareId = 0, radarUrl = '', formRef, onFilled }) {
     const [url, setUrl] = useState(values.job_text_url || radarUrl || (isUrl(values.job_ref) ? values.job_ref.trim() : ''));
     const [text, setText] = useState(values.job_text || '');
     const [source, setSource] = useState(values.job_text_source || '');
@@ -47,6 +48,7 @@ export default function ShareJobText({ values = {}, shareId = 0, radarUrl = '', 
                 setSource(res.source);
                 setAt(today());
                 if (res.url) setUrl(res.url);
+                onFilled?.(['stelle']);
             }
         });
     };
@@ -69,8 +71,7 @@ export default function ShareJobText({ values = {}, shareId = 0, radarUrl = '', 
     ].filter(Boolean).join(' · ');
 
     return (
-        <fieldset className="an-field an-checkgroup">
-            <legend>Stellenanzeige <span className="an-muted">(Grundlage fürs Anschreiben, nur intern)</span></legend>
+        <ShareFormCard title="Stellenanzeige" kind="intern" note="Grundlage für das Anschreiben – der Text erscheint nie auf der Freigabe-Seite.">
 
             <input type="hidden" name="job_text_source" value={source} />
             <input type="hidden" name="job_text_at" value={at} />
@@ -116,6 +117,6 @@ export default function ShareJobText({ values = {}, shareId = 0, radarUrl = '', 
                 <textarea name="job_text" rows={text ? 14 : 5} value={text} onChange={onTextChange}
                           placeholder="Einlesen über den Link – oder den Text der Anzeige hier einfügen (z. B. bei Stepstone, LinkedIn, Indeed)." />
             </label>
-        </fieldset>
+        </ShareFormCard>
     );
 }

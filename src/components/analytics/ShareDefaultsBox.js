@@ -56,9 +56,9 @@ export default function ShareDefaultsBox({ formRef, defaults = null }) {
     };
 
     return (
-        <div className="an-card-note" style={{ margin: '12px 0', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <div className="an-card-note" style={{ margin: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
             <span style={{ flex: '1 1 260px' }}>
-                <strong>Standardwerte für neue Freigaben:</strong>{' '}
+                <strong>Aktuell gemerkt:</strong>{' '}
                 {current ? <>{summary(current)} <span className="an-muted">(gemerkt am {fmtDate(current.saved_at)})</span></> : <span className="an-muted">noch keine gemerkt</span>}
                 {msg && <><br /><span role="status">{msg.text}</span></>}
             </span>

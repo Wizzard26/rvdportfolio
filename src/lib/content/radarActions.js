@@ -378,7 +378,8 @@ export async function createFreigabeFromOpportunityAction(formData) {
     // Neue Freigabe ohne Stellentext → gleich einlesen (BA-API / Firmen-Website;
     // Portale nie). Scheitert es, bleibt der Link zum manuellen Einlesen stehen.
     if (!res.existing) await autoFetchJobText(res.id);
-    redirect(`/dashboard/dokumente/freigaben/${res.id}`);
+    // Stellentext ist eingelesen → direkt zum Anschreiben-Assistenten.
+    redirect(`/dashboard/dokumente/freigaben/${res.id}#anschreiben`);
 }
 
 // ── Kontakte ─────────────────────────────────────────────────────────────
