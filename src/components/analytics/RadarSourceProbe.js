@@ -18,6 +18,7 @@ export default function RadarSourceProbe({ sources = [] }) {
     const [source, setSource] = useState(firstReady);
     const [q, setQ] = useState('Shopware');
     const [limit, setLimit] = useState(25);
+    const [devOnly, setDevOnly] = useState(true);
     const [res, setRes] = useState(null);
     const [showRaw, setShowRaw] = useState(false);
     const [pending, start] = useTransition();
@@ -25,7 +26,7 @@ export default function RadarSourceProbe({ sources = [] }) {
 
     const run = (e) => {
         e.preventDefault();
-        start(async () => setRes(await probeJobSourceAction({ source, q, limit })));
+        start(async () => setRes(await probeJobSourceAction({ source, q, limit, devOnly })));
     };
 
     return (
@@ -48,6 +49,10 @@ export default function RadarSourceProbe({ sources = [] }) {
                         </button>
                     </div>
                 </div>
+                <label className="an-check">
+                    <input type="checkbox" checked={devOnly} onChange={(e) => setDevOnly(e.target.checked)} />
+                    <span>Nur Entwickler-Stellen <span className="an-muted">— Titel mit Entwickler/Developer/Engineer …{source === 'theirstack' ? ' (filtert schon in der Abfrage, spart Credits)' : ' (nachträglich gefiltert)'}</span></span>
+                </label>
                 {current && <p className="an-sf-note" style={{ margin: 0 }}>{current.note}{!current.ready && ` – bitte ${current.keyEnv} in der Server-Konfiguration eintragen.`}</p>}
             </form>
 
@@ -55,7 +60,7 @@ export default function RadarSourceProbe({ sources = [] }) {
             {res?.ok && (
                 <div style={{ marginTop: 16 }}>
                     <p className="an-card-note" role="status">
-                        <strong>{res.stats.total}</strong> Stellen · {res.stats.de} in Deutschland/ohne Land ·{' '}
+                        <strong>{res.stats.total}</strong> Stellen{res.stats.filtered ? ` (${res.stats.filtered} Nicht-Entwickler ausgeblendet)` : ''} · {res.stats.de} in Deutschland/ohne Land ·{' '}
                         <strong>{res.stats.neu} neu</strong> · {res.stats.firma} bei bekannter Firma · {res.stats.stelle} schon im Radar ·{' '}
                         {res.stats.mitDomain} mit Firmen-Domain · {res.stats.mitBeschreibung} mit Beschreibung
                         {source === 'nomado' && <><br />Daten: <a href="https://www.nomado24.de" target="_blank" rel="noopener noreferrer">Nomado24</a></>}

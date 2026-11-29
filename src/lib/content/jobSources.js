@@ -12,6 +12,13 @@
 
 const TIMEOUT_MS = 20000;
 
+// „Nur Entwickler-Stellen“: Titel-Muster (TheirStack filtert serverseitig → spart Credits,
+// die übrigen Quellen werden nachträglich gefiltert).
+const DEV_TITLE_WORDS = ['Entwickler', 'Developer', 'Engineer', 'Programmierer', 'Softwareentwickler', 'Webentwickler', 'Architect'];
+const DEV_TITLE_RE = /entwickler|developer|engineer|programmier|architekt|architect|devops|full.?stack|backend|frontend/i;
+const NON_DEV_RE = /\b(sales|vertrieb|customer success|marketing|recruit|account manager)\b/i;
+export const isDevTitle = (t) => DEV_TITLE_RE.test(t || '') && !NON_DEV_RE.test(t || '');
+
 export const JOB_SOURCES = {
     jobsdb: { label: 'jobs-database.de', keyEnv: 'JOBSDB_API_KEY', note: 'Karriereseiten von ~164 Bewerbermanagement-Systemen. Free-Key: 10.000 Stellen/Woche.' },
     nomado: { label: 'Nomado24', keyEnv: '', note: 'Remote-/Hybrid-Stellen (DE/EU), ohne Schlüssel. Keine Original-Links – Anzeige auf nomado24.de.' },
@@ -110,7 +117,7 @@ async function searchNomado({ q, limit }) {
 // ─── TheirStack ────────────────────────────────────────────────────────────
 // POST https://api.theirstack.com/v1/jobs/search (Bearer). Jede gelieferte Stelle
 // kostet 1 Credit → Limit bewusst klein halten (Free: max. 25 pro Abfrage).
-async function searchTheirStack({ q, limit, maxAgeDays = 30 }) {
+async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30 }) {
     const key = (process.env.THEIRSTACK_API_KEY || '').trim();
     if (!key) throw new SourceError('THEIRSTACK_API_KEY fehlt in der Server-Konfiguration.');
     const body = await getJson('https://api.theirstack.com/v1/jobs/search', {
@@ -119,6 +126,7 @@ async function searchTheirStack({ q, limit, maxAgeDays = 30 }) {
         body: JSON.stringify({
             job_country_code_or: ['DE'],
             job_description_contains_or: [q],
+            ...(devOnly ? { job_title_or: DEV_TITLE_WORDS } : {}),
             posted_at_max_age_days: maxAgeDays,
             limit: Math.min(25, limit),
             page: 0,
@@ -146,14 +154,15 @@ async function searchTheirStack({ q, limit, maxAgeDays = 30 }) {
 
 const SEARCH = { jobsdb: searchJobsDb, nomado: searchNomado, theirstack: searchTheirStack };
 
-export async function searchJobSource(source, { q = 'Shopware', limit = 25 } = {}) {
+export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true } = {}) {
     const fn = SEARCH[source];
     if (!fn) return { ok: false, error: 'Unbekannte Quelle.' };
     const query = str(q).slice(0, 100);
     if (!query) return { ok: false, error: 'Bitte einen Suchbegriff angeben.' };
     try {
-        const jobs = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)) });
-        return { ok: true, jobs };
+        const all = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)), devOnly: !!devOnly });
+        const jobs = devOnly ? all.filter((j) => isDevTitle(j.title)) : all;
+        return { ok: true, jobs, filtered: all.length - jobs.length };
     } catch (e) {
         return { ok: false, error: e instanceof SourceError ? e.message : 'Abfrage fehlgeschlagen.' };
     }
