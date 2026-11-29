@@ -103,7 +103,8 @@ async function searchNomado({ q, limit }) {
         title: str(j.title),
         company: str(j.company?.name),
         companyDomain: '',
-        url: first(j.sourceUrl, j.canonicalUrl),
+        // Englischsprachige Anzeigen kommen mit /en/-Link → deutsche Oberfläche erzwingen.
+        url: first(j.sourceUrl, j.canonicalUrl).replace(/^(https:\/\/www\.nomado24\.de)\/(en|fr)\//, '$1/de/'),
         city: str(j.location?.city), region: str(j.location?.regionCode), country: str(j.location?.countryCode),
         remote: str(j.workArrangement),
         salary: salaryText(j.salary?.min, j.salary?.max, j.salary?.currency, j.salary?.period),
