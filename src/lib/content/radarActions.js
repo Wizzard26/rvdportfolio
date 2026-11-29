@@ -7,7 +7,7 @@ import {
     createCompany, updateCompany, deleteCompany, archiveCompany,
     createOpportunity, setOpportunityStatus, deleteOpportunity, rescoreOpportunity,
     addContact, deleteContact, addOutreachBlock, liftBlocksAfterAbsage, saveFingerprint, createShareFromOpportunity,
-    markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity,
+    markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies,
     parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan,
     saveDiscovery, parseDomainList, importDomainList,
     getCompaniesForJobScan, countCompaniesForJobScan, markJobScanned,
@@ -19,7 +19,7 @@ import {
 import { getShare, setShareJobText } from '@/lib/content/sharesStore';
 import { fetchJobText } from '@/lib/content/jobText';
 import { checkCompanyJobs } from '@/lib/content/radarStellenCheck';
-import { fingerprintUrl, scrapeCareerJobs } from '@/lib/content/radarFingerprint';
+import { fingerprintUrl, scrapeCareerJobs, suggestCompanyName } from '@/lib/content/radarFingerprint';
 import { ccDetect } from '@/lib/content/radarCommonCrawl';
 import { searchArbeitsagentur, fetchJobDetail } from '@/lib/content/radarBundesagentur';
 
@@ -167,6 +167,30 @@ export async function mergeCompaniesAction(formData) {
     revalidatePath('/dashboard/radar/duplikate');
     revalidatePath('/dashboard/radar');
     if (survivor) revalidatePath(`/dashboard/radar/${survivor}`);
+}
+
+// Firmennamen-Prüfung: Vorschläge live ermitteln (Startseite + Impressum, robots-
+// konform, gedrosselt, höchstens 8 Firmen pro Aufruf).
+export async function suggestCompanyNamesAction(items = []) {
+    await requireAdmin();
+    const out = {};
+    for (const it of (Array.isArray(items) ? items : []).slice(0, 8)) {
+        const id = Number(it?.id);
+        const domain = String(it?.domain || '').trim();
+        if (!id || !domain) continue;
+        try { out[id] = await suggestCompanyName(domain); } catch { out[id] = { ok: false, error: 'Fehler beim Abruf.' }; }
+        await new Promise((r) => setTimeout(r, 400));
+    }
+    return out;
+}
+
+// Firmennamen übernehmen (nur angehakte Zeilen).
+export async function renameCompaniesAction(entries = []) {
+    await requireAdmin();
+    const changed = renameCompanies((Array.isArray(entries) ? entries : []).map((e) => ({ id: Number(e?.id), name: String(e?.name || '') })));
+    revalidatePath('/dashboard/radar/namen');
+    revalidatePath('/dashboard/radar');
+    return { ok: true, changed };
 }
 
 // Stellen-Dubletten in die gewählte Sieger-Stelle zusammenführen.

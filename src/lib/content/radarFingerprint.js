@@ -5,6 +5,7 @@
 // Signal, bleibt das Feld leer; jedes Ergebnis trägt einen Beleg (Quell-URL).
 
 import { gunzipSync } from 'node:zlib';
+import { pickCompanyName, cleanLegalName } from './radarNames';
 
 const UA = 'Mozilla/5.0 (compatible; RvdRadar/1.0; +https://rene-van-dinter.de)';
 const TIMEOUT_MS = 10000;
@@ -216,6 +217,42 @@ function runShopChecks({ html, headers, url, sec, hasImpressum, hasDatenschutz }
     return f;
 }
 
+// Namens-Hinweise der Startseite: Titel, og:site_name, Organisation aus JSON-LD.
+function extractNameHints(html) {
+    const title = decodeEntities((html.match(/<title[^>]*>([^<]+)</i) || [])[1]?.trim() || '');
+    const siteName = decodeEntities((html.match(/<meta[^>]+property=["']og:site_name["'][^>]*content=["']([^"']+)["']/i)
+        || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:site_name["']/i) || [])[1] || '').trim();
+    let jsonLdName = '';
+    for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+        let data;
+        try { data = JSON.parse(m[1].trim()); } catch { continue; }
+        const nodes = [].concat(data || []).flatMap((d) => (d && d['@graph'] ? d['@graph'] : [d]));
+        const org = nodes.find((d) => d && /Organization|Corporation|LocalBusiness|Store/i.test([].concat(d['@type'] || []).join(' ')) && d.name);
+        const pub = nodes.find((d) => d && d.publisher && d.publisher.name);
+        jsonLdName = decodeEntities(String((org && (org.legalName || org.name)) || (pub && pub.publisher.name) || '')).trim();
+        if (jsonLdName) break;
+    }
+    return { title, siteName, jsonLdName };
+}
+
+// Leichte Namensermittlung für vorhandene Firmen (Prüfseite „Firmennamen“):
+// Startseite + Impressum, robots-konform. Liefert { ok, name, source }.
+export async function suggestCompanyName(rawUrl) {
+    const n = normalizeUrl(rawUrl);
+    if (!n) return { ok: false, error: 'Keine gültige Domain.' };
+    if (!(await robotsAllowsRoot(n.origin))) return { ok: false, error: 'robots.txt verbietet den Zugriff.' };
+    let home;
+    try { home = await fetchText(n.url); } catch { return { ok: false, error: 'Nicht erreichbar.' }; }
+    if (!home || home.status >= 400) return { ok: false, error: `Nicht erreichbar (${home?.status || 'Fehler'}).` };
+    const hints = extractNameHints(home.html);
+    let legalName = '';
+    const imprUrl = abs(n.origin, findLink(home.html, 'impressum|imprint|legal'));
+    if (imprUrl) {
+        try { legalName = extractContact((await fetchText(imprUrl)).html).rechtsform; } catch { /* egal */ }
+    }
+    return { ok: true, ...pickCompanyName({ legalName, ...hints, domain: n.domain }) };
+}
+
 export async function fingerprintUrl(rawUrl) {
     const n = normalizeUrl(rawUrl);
     if (!n) return { ok: false, error: 'Ungültige URL.' };
@@ -234,8 +271,7 @@ export async function fingerprintUrl(rawUrl) {
     const githubLink = findLink(html, 'github\\.com');
     const github_org = githubLink ? (githubLink.match(/github\.com\/([^\/"']+)/i) || [])[1] || '' : '';
     const linkedin_url = abs(n.origin, findLink(html, 'linkedin\\.com'));
-    const title = decodeEntities((html.match(/<title[^>]*>([^<]+)</i) || [])[1]?.trim() || '');
-    const name = title.split(/[|\-–—:]/)[0].trim().slice(0, 80);
+    const nameHints = extractNameHints(html);
 
     // Sitemap laden und daraus Jobs-/Impressum-/Kontakt-Seiten per Keyword ziehen —
     // fängt auch Seiten wie /ueber-uns/jobs-bei-… ab, die im Startseiten-Menü fehlen.
@@ -274,6 +310,11 @@ export async function fingerprintUrl(rawUrl) {
         try { const kon = await fetchText(kontaktUrlAbs); const c = extractContact(kon.html); contact = { ...contact, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v)) }; } catch { /* egal */ }
     }
     if (!contact.email) contact = { ...contact, ...extractContact(html) };
+    // Firmenname: Impressum → JSON-LD → og:site_name → plausibler Titelteil → Domain
+    // (früher: erster Titelteil → „Karriere“, „Ihr Spezialist für …“).
+    const picked = pickCompanyName({ legalName: contact.rechtsform, ...nameHints, domain: n.domain });
+    const name = picked.name;
+    contact.rechtsform = cleanLegalName(contact.rechtsform);
 
     // Security-Header + Shop-Check (Fehlerbericht).
     const h = home.headers;
@@ -297,7 +338,7 @@ export async function fingerprintUrl(rawUrl) {
     return {
         ok: true,
         company: {
-            domain: n.domain, name, rechtsform: contact.rechtsform, plz: contact.plz, ort: contact.ort,
+            domain: n.domain, name, name_source: picked.source, rechtsform: contact.rechtsform, plz: contact.plz, ort: contact.ort,
             handelsregister: contact.handelsregister, ust_id: contact.ust_id, geschaeftsfuehrer: contact.geschaeftsfuehrer,
             karriere_url, linkedin_url, github_org, inhouse_team: team_signal,
             notiz: `Auto-Scan ${new Date().toISOString().slice(0, 10)}: ${platform.plattform}${platform.version ? ' ' + platform.version : ''}${agentur_credit ? ' · ' + agentur_credit : ''}`,

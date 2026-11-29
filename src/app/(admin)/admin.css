@@ -811,3 +811,4 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
 .an-cl-ai-settings fieldset { margin-bottom: 10px; }
 .an-cl-warnings ul { margin: 6px 0 0; padding-left: 20px; }
 .an-cl-warnings strong { display: inline-flex; align-items: center; gap: 6px; }
+.an-name-input { width: 100%; font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--adm-border); border-radius: 6px; }

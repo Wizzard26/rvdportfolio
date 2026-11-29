@@ -2,6 +2,7 @@ import { getContentDb } from './db';
 import { createShare } from './sharesStore';
 import { applyShareDefaults } from './shareDefaults';
 import { companyKey, sameCompany, sameTitle, urlKey, baRefFromUrl, findOpportunityGroups } from './radarDedupe';
+import { nameIssue, isSuspiciousName, cleanLegalName } from './radarNames';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -898,6 +899,51 @@ function replaceAutoFindings(db, companyId, snapshotId, findings, now) {
 // Speichert ein Fingerprint-Ergebnis. `typ` = Nutzerwahl (inhouse_shop|agentur).
 // Firma wird per Domain upgesertet; Snapshot + Findings werden versioniert
 // hinzugefügt (alte Findings der Firma ersetzt).
+// Ein Scan ersetzt einen verdächtigen Namen (Seitentitel, Slogan, „Wartungsarbeiten“)
+// durch einen besseren — aber nie durch die bloße Domain und nie einen unauffälligen.
+function replaceSuspiciousName(db, company, scanned) {
+    const next = (scanned?.name || '').trim();
+    if (!next || scanned.name_source === 'Domain') return;
+    if (company.name && !isSuspiciousName(company.name, company.domain)) return;
+    if (isSuspiciousName(next, company.domain)) return;
+    db.prepare('UPDATE radar_companies SET name=?, updated_at=? WHERE id=?').run(next.slice(0, 120), Date.now(), company.id);
+    company.name = next;
+}
+
+// Prüfseite „Firmennamen“: verdächtige Namen mit Grund und Vorschlag aus vorhandenen
+// Daten (Firmenname aus dem Impressum, sonst Domain). Archivierte Firmen ausgenommen,
+// ebenso Firmen ohne Website — deren Namen stammen aus dem BA-Register, nicht aus Seitentiteln.
+export function getSuspiciousCompanyNames() {
+    return getContentDb().prepare("SELECT id, name, domain, rechtsform, plz, ort, quelle, archiviert FROM radar_companies WHERE archiviert = 0 AND (domain != '' OR name = '') ORDER BY id DESC").all()
+        .map((c) => ({ ...c, issue: nameIssue(c.name, c.domain) }))
+        .filter((c) => c.issue)
+        .map((c) => {
+            const legal = cleanLegalName(c.rechtsform);
+            const suggestion = legal && !isSuspiciousName(legal, c.domain) ? { name: legal, source: 'Impressum' }
+                : c.domain ? { name: c.domain, source: 'Domain' } : { name: '', source: '' };
+            return { ...c, suggestion };
+        });
+}
+
+export function countSuspiciousCompanyNames() {
+    return getSuspiciousCompanyNames().length;
+}
+
+// Namen setzen (Prüfseite). Leere Werte werden ignoriert.
+export function renameCompanies(entries) {
+    const db = getContentDb();
+    const upd = db.prepare('UPDATE radar_companies SET name=?, updated_at=? WHERE id=?');
+    let changed = 0;
+    db.transaction(() => {
+        for (const { id, name } of entries || []) {
+            const n = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+            if (!n || !Number(id)) continue;
+            changed += upd.run(n, Date.now(), Number(id)).changes;
+        }
+    })();
+    return changed;
+}
+
 export function saveFingerprint(result, typ) {
     const db = getContentDb();
     const now = Date.now();
@@ -907,6 +953,7 @@ export function saveFingerprint(result, typ) {
     const save = db.transaction(() => {
         let company = getCompanyByDomain(r.company.domain);
         if (company) {
+            replaceSuspiciousName(db, company, r.company);
             // Auto-Felder ergänzen, ohne manuelle Angaben zu überschreiben.
             db.prepare(`UPDATE radar_companies SET
                 name = CASE WHEN name='' THEN @name ELSE name END,
@@ -1398,6 +1445,8 @@ export function applyRescan(companyId, result) {
             return { outcome: 'unreachable' };
         }
         const r = result;
+        const current = db.prepare('SELECT id, name, domain FROM radar_companies WHERE id=?').get(cid);
+        if (current) replaceSuspiciousName(db, current, r.company);
         const snapId = insertSnapshot(db, cid, r.snapshot, now);
         replaceAutoFindings(db, cid, snapId, r.findings, now);
         const plat = (r.snapshot.plattform || '').toLowerCase();
