@@ -790,12 +790,17 @@ export function importCareerJobs(companyId, jobs, { filter = true } = {}) {
     return { added, skipped, reactivated, irrelevant, ausgefiltert };
 }
 
-// Aufräumen: bereits importierte, noch unbearbeitete Karriereseiten-Chancen, die den
-// Relevanzfilter nicht bestehen → verwerfen. Nur Altbestand von vor dem Filter, damit
-// bewusst „ohne Filter“ importierte Stellen nicht wieder verschwinden.
-const RELEVANZ_FILTER_SEIT = Date.parse('2026-11-30T17:00:00+01:00');
+// Aufräumen: bereits importierte, noch unbearbeitete Chancen aus Karriereseiten und
+// BA-Suche, die den Relevanzfilter nicht bestehen → verwerfen. Nur Altbestand von vor
+// dem Filter der jeweiligen Quelle, damit bewusst „ohne Filter“ importierte Stellen
+// nicht wieder verschwinden.
+const RELEVANZ_FILTER_SEIT = {
+    karriereseite: Date.parse('2026-11-30T17:00:00+01:00'),
+    bundesagentur: Date.parse('2026-11-30T17:20:00+01:00'),
+};
 function irrelevantCareerOpps(db) {
-    return db.prepare("SELECT id, titel FROM radar_opportunities WHERE quelle = 'karriereseite' AND status = 'neu' AND created_at < ?").all(RELEVANZ_FILTER_SEIT)
+    return Object.entries(RELEVANZ_FILTER_SEIT).flatMap(([quelle, seit]) => db
+        .prepare("SELECT id, titel, company_id FROM radar_opportunities WHERE quelle = ? AND status = 'neu' AND created_at < ?").all(quelle, seit))
         .filter((o) => !isRelevantJob(o.titel));
 }
 export function countIrrelevantCareerOpps() {
@@ -805,13 +810,25 @@ export function discardIrrelevantCareerOpps() {
     const db = getContentDb();
     const list = irrelevantCareerOpps(db);
     const now = Date.now();
+    let archived = 0;
     db.transaction(() => {
         for (const o of list) {
             db.prepare("UPDATE radar_opportunities SET status = 'verworfen', verworfen_grund = @g, updated_at = @now WHERE id = @id AND status = 'neu'")
                 .run({ g: `nicht relevant (${jobRelevance(o.titel).grund})`, now, id: o.id });
         }
+        // Arbeitgeber aus der BA-Suche, die nur noch verworfene Stellen haben (z. B.
+        // Tankstellen-/Gastronomiebetriebe), archivieren — Merkliste bleibt unangetastet.
+        for (const cid of new Set(list.map((o) => o.company_id))) {
+            const c = db.prepare('SELECT quelle, merk, archiviert FROM radar_companies WHERE id = ?').get(cid);
+            if (!c || c.merk || c.archiviert || c.quelle !== 'bundesagentur') continue;
+            const left = db.prepare(`SELECT COUNT(*) n FROM radar_opportunities WHERE company_id = ? AND status IN (${OFFEN_SQL}, ${LAUFEND_SQL})`).get(cid).n;
+            if (left > 0) continue;
+            db.prepare('UPDATE radar_companies SET archiviert=1, archiviert_am=@now, aktiv=0, prio_score=0, prio_grund=@g, updated_at=@now WHERE id=@id')
+                .run({ now, g: 'archiviert · nur nicht relevante Stellen (Relevanzfilter)', id: cid });
+            archived += 1;
+        }
     })();
-    return list.length;
+    return { discarded: list.length, archived };
 }
 
 // Remote-Angabe der Chance → Freigabe-Arbeitsmodell.
@@ -1456,15 +1473,18 @@ export function importDomainList(domains, { plattformHint = '', source = 'liste'
 // Job-Anzeigen → Arbeitgeber-Firma (dedupe per Name; Inhouse-Team=ja → Eignung
 // „Bewerbung") + Job-Chance (dedupe per Quell-URL). Ein Arbeitgeber, der einen
 // Shopware-Dev sucht, ist ein Bewerbungsziel.
-export function importJobPostings(jobs, { quelle = 'bundesagentur' } = {}) {
+// filter: Relevanzfilter wie beim Karriereseiten-Import — die BA-Suche liefert auch
+// Servicekräfte, Hausmeister usw.; nicht relevante Anzeigen legen keine Firma an.
+export function importJobPostings(jobs, { quelle = 'bundesagentur', filter = true } = {}) {
     const db = getContentDb();
     const now = Date.now();
-    let newCompanies = 0; let newOpps = 0; let skipped = 0; let archived = 0; let reactivated = 0;
+    let newCompanies = 0; let newOpps = 0; let skipped = 0; let archived = 0; let reactivated = 0; let irrelevant = 0;
     const seenComp = new Map();
     const idx = buildOppIndex(db);
     const run = db.transaction(() => {
         for (const jb of (jobs || [])) {
             if (!jb.titel || !jb.firma) { skipped += 1; continue; }
+            if (filter && !isRelevantJob(jb.titel)) { irrelevant += 1; continue; }
             // Gleiche Anzeige schon bekannt (BA-Referenz/Link, auch bei einer Firmen-Dublette)?
             const known = matchOpp(idx, { companyId: 0, titel: '', url: jb.url || '', refnr: jb.referenznummer || '' });
             if (known) {
@@ -1507,7 +1527,7 @@ export function importJobPostings(jobs, { quelle = 'bundesagentur' } = {}) {
         }
     });
     run();
-    return { newCompanies, newOpps, skipped, archived, reactivated };
+    return { newCompanies, newOpps, skipped, archived, reactivated, irrelevant };
 }
 
 // ─── Stellen-Check (ausgeschriebene Stellen noch online?) ─────────────────────

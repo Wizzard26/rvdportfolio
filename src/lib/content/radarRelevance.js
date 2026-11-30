@@ -39,11 +39,17 @@ const ROLE_EXCLUDE = [
 // Titel säubern: Pfeile, „Stellenausschreibung:“-Präfix.
 const clean = (t) => (t || '').toString().replace(/\s+/g, ' ').replace(/^[>»›\-–\s]+/, '').replace(/^stellen(ausschreibung|anzeige|angebot)\s*:\s*/i, '').trim();
 
+// Marketing/SEO/Content-Rollen fliegen raus, sofern der Titel nicht ausdrücklich eine
+// Entwickler-Rolle nennt („Frontend Developer Marketing-Websites“ bleibt,
+// „Mitarbeiter E-Commerce & Marketing (Shopware)“ nicht).
+const MARKETING_ROLE = /marketing|\bseo\b|\bsea\b|suchmaschinen|content|redakt|social media|e-?commerce[-\s]?(mitarbeiter|spezialist|specialist|kaufmann|assistent)|grafik|mediengestalt|designer/i;
+const DEV_ROLE = /entwickl|developer|engineer|programmier|full-?stack|frontend|backend|devops/i;
+
 export function jobRelevance(rawTitle) {
     const t = clean(rawTitle);
     if (t.length < 4) return { relevant: false, grund: 'kein Stellentitel' };
     const it = IT_STRONG.test(t) || (IT_WEAK.test(t) && IT_CONTEXT.test(t)) || (DEV_WORD.test(t) && !NON_IT_TECH.test(t));
-    const role = ROLE_EXCLUDE.find(([re]) => re.test(t))?.[1] || '';
+    const role = ROLE_EXCLUDE.find(([re]) => re.test(t))?.[1] || (MARKETING_ROLE.test(t) && !DEV_ROLE.test(t) ? 'Marketing/Design' : '');
     if (role) return { relevant: false, grund: role };
     if (!it) return { relevant: false, grund: IT_WEAK.test(t) ? 'Entwickler ohne IT-Bezug' : 'keine IT-/Entwickler-Stelle' };
     return { relevant: true, grund: '' };
