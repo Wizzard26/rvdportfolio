@@ -1556,6 +1556,45 @@ export function countCompaniesToRescan(mode = 'unscanned') {
     return db.prepare(`SELECT COUNT(*) n FROM radar_companies WHERE ${where.join(' AND ')}`).get().n;
 }
 
+// Wann darf der Re-Scan eine Firma deaktivieren („weg-migriert“/„nicht erreichbar“)?
+// Nur bei Shop-Leads (aus Shop-Listen oder zuletzt als Shopware erkannt). Arbeitgeber
+// aus Stellenquellen/BA/URL-Scan sind meist gar keine Shops; geschützt sind außerdem
+// Firmen mit offenen/laufenden Stellen, Merkliste, manueller Plattform, Agenturen
+// und Dienstleister — dort aktualisiert der Re-Scan nur das Technikprofil.
+const SHOP_LEAD_QUELLEN = ['builtwith', 'publicwww', 'commoncrawl', 'liste'];
+const SHOP_LEAD_SQL = `('${SHOP_LEAD_QUELLEN.join("','")}')`;
+const RESCAN_GUARD_SQL = `(c.merk = 1 OR c.plattform_manuell != '' OR c.typ IN ('agentur', 'dienstleister')
+    OR EXISTS (SELECT 1 FROM radar_opportunities o WHERE o.company_id = c.id AND o.status IN (${OFFEN_SQL}, ${LAUFEND_SQL})))`;
+
+function rescanPolicy(db, cid) {
+    const m = db.prepare(`SELECT c.quelle, ${RESCAN_GUARD_SQL} AS guarded,
+        ${SNAP_COL('plattform')} AS prev_plat FROM radar_companies c WHERE c.id = ?`).get(cid);
+    if (!m) return { mayDeactivate: false };
+    const shopLead = SHOP_LEAD_QUELLEN.includes(m.quelle) || /^shopware/.test(m.prev_plat || '');
+    return { mayDeactivate: shopLead && !m.guarded, shopLead, guarded: !!m.guarded };
+}
+
+// Reparatur: Firmen, die die alte Regel (jeder Nicht-Shopware-Treffer → weg-migriert)
+// fälschlich deaktiviert hat — keine Shop-Leads oder geschützt.
+const WRONGLY_DEACTIVATED_SQL = `c.archiviert = 0 AND c.aktiv = 0
+    AND (c.verworfen_grund LIKE 'weg-migriert%' OR c.verworfen_grund = 'nicht erreichbar (Re-Scan)')
+    AND ((c.quelle NOT IN ${SHOP_LEAD_SQL} AND NOT EXISTS (SELECT 1 FROM radar_tech_snapshots s WHERE s.company_id = c.id AND s.plattform LIKE 'shopware%'))
+        OR ${RESCAN_GUARD_SQL})`;
+export function countWronglyDeactivated() {
+    return getContentDb().prepare(`SELECT COUNT(*) n FROM radar_companies c WHERE ${WRONGLY_DEACTIVATED_SQL}`).get().n;
+}
+export function reactivateWronglyDeactivated() {
+    const db = getContentDb();
+    const ids = db.prepare(`SELECT c.id FROM radar_companies c WHERE ${WRONGLY_DEACTIVATED_SQL}`).all().map((r) => r.id);
+    db.transaction(() => {
+        for (const id of ids) {
+            db.prepare("UPDATE radar_companies SET aktiv = 1, verworfen_grund = '', updated_at = ? WHERE id = ?").run(Date.now(), id);
+            updateLeadScore(db, id);
+        }
+    })();
+    return ids.length;
+}
+
 // Ergebnis eines Live-Fingerprints (aus radarFingerprint.fingerprintUrl) auf eine
 // bereits vorhandene Firma anwenden: Snapshot/Findings aktualisieren, Realität
 // korrigieren (nicht erreichbar → Karteileiche; Fremdsystem → weg-migriert;
@@ -1565,9 +1604,12 @@ export function applyRescan(companyId, result) {
     const now = Date.now();
     const cid = Number(companyId);
     const run = db.transaction(() => {
+        // Vor dem neuen Snapshot lesen (prev_plat = letzter Scan).
+        const policy = rescanPolicy(db, cid);
         db.prepare('UPDATE radar_companies SET last_scan=@now, updated_at=@now WHERE id=@id').run({ now, id: cid });
         if (!result || !result.ok) {
             if (result && result.blocked) { updateLeadScore(db, cid); return { outcome: 'blocked' }; }
+            if (!policy.mayDeactivate) { updateLeadScore(db, cid); return { outcome: 'unreachable_kept' }; }
             db.prepare("UPDATE radar_companies SET aktiv=0, verworfen_grund='nicht erreichbar (Re-Scan)' WHERE id=?").run(cid);
             updateLeadScore(db, cid);
             return { outcome: 'unreachable' };
@@ -1580,8 +1622,10 @@ export function applyRescan(companyId, result) {
         const plat = (r.snapshot.plattform || '').toLowerCase();
         const shopwareish = plat.startsWith('shopware');
         if (!shopwareish) {
-            db.prepare('UPDATE radar_companies SET aktiv=0, verworfen_grund=@g WHERE id=@id')
-                .run({ g: `weg-migriert (${plat || 'kein Shopware'})`, id: cid });
+            if (policy.mayDeactivate) {
+                db.prepare('UPDATE radar_companies SET aktiv=0, verworfen_grund=@g WHERE id=@id')
+                    .run({ g: `weg-migriert (${plat || 'kein Shopware'})`, id: cid });
+            }
         } else {
             db.prepare(`UPDATE radar_companies SET aktiv=1, verworfen_grund='',
                 name = CASE WHEN name='' THEN @name ELSE name END,
@@ -1607,7 +1651,8 @@ export function applyRescan(companyId, result) {
             if (!exists) addContact({ company_id: cid, email: r.contact.email, quelle: 'impressum' });
         }
         updateLeadScore(db, cid);
-        return { outcome: shopwareish ? 'shopware' : 'migrated', plattform: plat, version: r.snapshot.version || '' };
+        const outcome = shopwareish ? 'shopware' : (policy.mayDeactivate ? 'migrated' : 'other_kept');
+        return { outcome, plattform: plat, version: r.snapshot.version || '' };
     });
     return run();
 }
