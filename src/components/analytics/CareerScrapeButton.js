@@ -24,7 +24,7 @@ export default function CareerScrapeButton({ companyId }) {
             )}
             {state?.ok && state.ausgefiltert?.length > 0 && (
                 <details style={{ flexBasis: '100%' }}>
-                    <summary className="an-muted" style={{ cursor: 'pointer' }}>Ausgefiltert ({state.irrelevant}) – keine Entwickler-Stellen oder zu weit weg vom Profil</summary>
+                    <summary className="an-muted" style={{ cursor: 'pointer' }}>Ausgefiltert ({state.irrelevant}) – branchenfremd oder Rolle zu weit weg vom Profil</summary>
                     <ul className="an-card-note" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                         {state.ausgefiltert.map((a, i) => <li key={i}>{a.titel} <span className="an-muted">– {a.grund}</span></li>)}
                     </ul>

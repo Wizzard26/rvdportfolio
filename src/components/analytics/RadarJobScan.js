@@ -53,11 +53,12 @@ export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0 }) 
                 )}
                 {running && <span className="an-badge an-badge--warn">läuft … noch {remaining}</span>}
                 {jobsAdded > 0 && <span className="an-badge an-badge--ok">{jobsAdded} neue Stellen-Chancen</span>}
-                {jobsIrrelevant > 0 && <span className="an-badge" title="Keine Entwickler-Stellen oder zu weit weg vom Profil (Manager, Support, Vertrieb, Ausbildung …)">{jobsIrrelevant} nicht relevant übersprungen</span>}
+                {jobsIrrelevant > 0 && <span className="an-badge" title="Branchenfremd oder Rolle zu weit weg (Manager, Support, Vertrieb, Ausbildung …)">{jobsIrrelevant} nicht relevant übersprungen</span>}
             </div>
             <p className="an-sf-note" style={{ margin: '8px 0 0' }}>
-                Übernommen werden nur Entwickler-Stellen (Software-/Web-/Shop-Entwicklung, Frontend/Backend/Full-Stack, DevOps, PHP/Shopware/JS …).
-                Manager-, Support-, Vertriebs-, Marketing-, Ausbildungs-, QA-, Daten- und Admin-Stellen werden übersprungen. Einzeln lässt sich auf der Firmenseite ohne Filter importieren.
+                Übernommen werden alle Entwickler- und IT-Stellen (Entwickler, Developer, Frontend/Backend/Full-Stack, DevOps, QA, Admin, PHP/Shopware/JS …),
+                auch mit fremdem Fachgebiet im Titel. Übersprungen werden branchenfremde Stellen (Lager, Verkauf, SEO/SEA, Elektronik …) sowie IT-Stellen in der Rolle
+                Manager/Leitung, Support oder Vertrieb und Ausbildung/Werkstudent/Praktikum. Einzeln lässt sich auf der Firmenseite ohne Filter importieren.
             </p>
             {cleanup > 0 && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
