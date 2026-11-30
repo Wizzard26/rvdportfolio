@@ -13,13 +13,16 @@ const KNOWN = {
     '': { label: 'neu', cls: 'an-badge--ok' },
 };
 
-export default function RadarSourceProbe({ sources = [] }) {
+const fmtDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('de-DE') : '');
+
+export default function RadarSourceProbe({ sources = [], initialCredits = null }) {
     const firstReady = sources.find((s) => s.ready)?.id || sources[0]?.id || '';
     const [source, setSource] = useState(firstReady);
     const [q, setQ] = useState('Shopware');
     const [limit, setLimit] = useState(25);
     const [devOnly, setDevOnly] = useState(true);
     const [more, setMore] = useState(false);
+    const [credits, setCredits] = useState(initialCredits); // TheirStack-Kontostand
     const [lastQuery, setLastQuery] = useState(null); // Parameter der letzten Abfrage (fürs Weiterblättern)
     const [paging, startPaging] = useTransition();
     const [res, setRes] = useState(null);
@@ -39,6 +42,7 @@ export default function RadarSourceProbe({ sources = [] }) {
             const query = { source, q, limit, devOnly };
             const r = await probeJobSourceAction({ ...query, more });
             setRes(r);
+            if (r?.credits) setCredits(r.credits);
             setLastQuery(query);
             setMore(false);
             // Vorauswahl: alles, was nicht schon als Stelle im Radar steht.
@@ -54,6 +58,7 @@ export default function RadarSourceProbe({ sources = [] }) {
         const offset = res.jobs.length;
         startPaging(async () => {
             const r = await probeJobSourceAction({ ...lastQuery, next: res.meta.next });
+            if (r?.credits) setCredits(r.credits);
             if (!r?.ok) { setImportMsg({ ok: false, text: r?.error || 'Weitere Treffer konnten nicht geladen werden.' }); return; }
             const seen = new Set(res.jobs.map((j) => `${j.source}:${j.id}`));
             const fresh = r.jobs.filter((j) => !seen.has(`${j.source}:${j.id}`));
@@ -129,6 +134,11 @@ export default function RadarSourceProbe({ sources = [] }) {
                         <input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} disabled={res?.meta?.done} />
                         <span>Weitere Seiten aus dem Export nachladen <span className="an-muted">— vergrößert den Vorrat, in dem gesucht wird (nicht die Anzeige); verbraucht Kontingent, je Abfrage bis zu 2.000 Stellen</span></span>
                     </label>
+                )}
+                {source === 'theirstack' && credits && (
+                    <p className={credits.left < 25 ? 'an-form-error' : 'an-card-note'} role="status" style={{ margin: 0 }}>
+                        Credits: <strong>{credits.left} von {credits.total} übrig</strong> ({credits.used} verbraucht){credits.renews ? ` · erneuert am ${fmtDate(credits.renews)}` : ''}
+                    </p>
                 )}
                 {current && <p className="an-sf-note" style={{ margin: 0 }}>{current.note}{!current.ready && ` – bitte ${current.keyEnv} in der Server-Konfiguration eintragen.`}</p>}
             </form>

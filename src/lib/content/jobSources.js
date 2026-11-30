@@ -208,6 +208,21 @@ async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30, nex
     return Object.assign(jobs, { meta: { next: more ? String(page + 1) : '', free: false, matches: total || undefined } });
 }
 
+// Kontostand (kostenlos): GET /v1/billing/credit-balance → { credits, used_credits,
+// credits_left, earliest_expiration }. Monatliches Kontingent, erneuert zum Ablaufdatum.
+export async function getTheirStackCredits() {
+    const key = (process.env.THEIRSTACK_API_KEY || '').trim();
+    if (!key) return null;
+    try {
+        const b = await getJson('https://api.theirstack.com/v1/billing/credit-balance', { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+        const total = Number(b?.credits) || 0;
+        const used = Number(b?.used_credits) || 0;
+        return { total, used, left: b?.credits_left != null ? Number(b.credits_left) : Math.max(0, total - used), renews: str(b?.earliest_expiration).slice(0, 10) };
+    } catch {
+        return null;
+    }
+}
+
 const SEARCH = { jobsdb: searchJobsDb, nomado: searchNomado, theirstack: searchTheirStack };
 
 export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true, more = false, next = '' } = {}) {

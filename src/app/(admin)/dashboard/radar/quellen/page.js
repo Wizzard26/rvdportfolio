@@ -1,7 +1,7 @@
 import { requireAdminPage } from '@/lib/adminAuth';
 import Link from 'next/link';
 import { FiArrowLeft } from 'react-icons/fi';
-import { jobSourceStatus } from '@/lib/content/jobSources';
+import { jobSourceStatus, getTheirStackCredits } from '@/lib/content/jobSources';
 import RadarSourceProbe from '@/components/analytics/RadarSourceProbe';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function RadarQuellenPage() {
     await requireAdminPage();
     const sources = jobSourceStatus();
+    const credits = sources.find((s) => s.id === 'theirstack')?.ready ? await getTheirStackCredits() : null;
 
     return (
         <div className="an-dashboard">
@@ -31,7 +32,7 @@ export default async function RadarQuellenPage() {
                         <li key={s.id}><strong>{s.label}</strong>: {s.ready ? 'bereit' : `Schlüssel fehlt (${s.keyEnv})`} – {s.note}</li>
                     ))}
                 </ul>
-                <RadarSourceProbe sources={sources} />
+                <RadarSourceProbe sources={sources} initialCredits={credits} />
             </section>
         </div>
     );
