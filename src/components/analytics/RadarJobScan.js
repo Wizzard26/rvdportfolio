@@ -18,7 +18,7 @@ export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0 }) 
     const [cleaning, startCleaning] = useTransition();
     const discard = () => startCleaning(async () => {
         const r = await discardIrrelevantCareerOppsAction().catch(() => null);
-        if (r?.ok) { setCleanup(0); setCleanupMsg(`${r.discarded} nicht relevante Chancen verworfen.`); }
+        if (r?.ok) { setCleanup(0); setCleanupMsg(`${r.discarded} nicht relevante Chancen verworfen${r.archived ? ` · ${r.archived} Arbeitgeber ohne relevante Stelle archiviert` : ''}.`); }
     });
     const [log, setLog] = useState([]);
 
@@ -65,7 +65,7 @@ export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0 }) 
                     <button type="button" className="an-btn-secondary an-btn-small" onClick={discard} disabled={cleaning}>
                         {cleaning ? 'Verwerfe …' : `${cleanup} nicht relevante Chancen verwerfen`}
                     </button>
-                    <span className="an-muted">vor dem Filter importiert, noch unbearbeitet (Status „neu“)</span>
+                    <span className="an-muted">aus Karriereseiten und BA-Suche, vor dem Filter importiert, noch unbearbeitet (Status „neu“); BA-Arbeitgeber ohne verbleibende Stelle werden archiviert</span>
                 </div>
             )}
             {cleanupMsg && <p className="an-muted" role="status" style={{ margin: '6px 0 0' }}>{cleanupMsg}</p>}

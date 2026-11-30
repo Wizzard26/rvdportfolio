@@ -382,12 +382,12 @@ export async function rescanBatchAction(prevState, formData) {
     return { ok: true, scanned: results.length, remaining: countCompaniesToRescan(mode), results };
 }
 
-// Aufräumen: vor dem Relevanzfilter importierte, unbearbeitete Karriereseiten-Chancen verwerfen.
+// Aufräumen: vor dem Relevanzfilter importierte, unbearbeitete Chancen (Karriereseite/BA) verwerfen.
 export async function discardIrrelevantCareerOppsAction() {
     await requireAdmin();
-    const n = discardIrrelevantCareerOpps();
+    const { discarded, archived } = discardIrrelevantCareerOpps();
     revalidatePath('/dashboard/radar');
-    return { ok: true, discarded: n };
+    return { ok: true, discarded, archived };
 }
 
 // Reparatur: von der alten Re-Scan-Regel fälschlich deaktivierte Firmen reaktivieren.
