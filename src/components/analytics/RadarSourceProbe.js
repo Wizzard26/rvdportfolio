@@ -19,6 +19,9 @@ export default function RadarSourceProbe({ sources = [] }) {
     const [q, setQ] = useState('Shopware');
     const [limit, setLimit] = useState(25);
     const [devOnly, setDevOnly] = useState(true);
+    const [more, setMore] = useState(false);
+    const [lastQuery, setLastQuery] = useState(null); // Parameter der letzten Abfrage (fürs Weiterblättern)
+    const [paging, startPaging] = useTransition();
     const [res, setRes] = useState(null);
     const [showRaw, setShowRaw] = useState(false);
     const [picked, setPicked] = useState({}); // Index → angehakt
@@ -33,12 +36,33 @@ export default function RadarSourceProbe({ sources = [] }) {
         setImportMsg(null);
         setDone({});
         start(async () => {
-            const r = await probeJobSourceAction({ source, q, limit, devOnly });
+            const query = { source, q, limit, devOnly };
+            const r = await probeJobSourceAction({ ...query, more });
             setRes(r);
+            setLastQuery(query);
+            setMore(false);
             // Vorauswahl: alles, was nicht schon als Stelle im Radar steht.
             setPicked(r?.ok ? Object.fromEntries(r.jobs.map((j, i) => [i, j.known !== 'stelle'])) : {});
         });
     };
+
+    // Nächste Treffer aus dem Zwischenspeicher anhängen (kein Nachladen, kein Kontingent).
+    const showMore = () => {
+        if (!lastQuery || !res?.ok) return;
+        const offset = res.jobs.length;
+        startPaging(async () => {
+            const r = await probeJobSourceAction({ ...lastQuery, offset });
+            if (!r?.ok) { setImportMsg({ ok: false, text: r?.error || 'Weitere Treffer konnten nicht geladen werden.' }); return; }
+            setRes((prev) => ({
+                ...prev,
+                jobs: [...prev.jobs, ...r.jobs],
+                meta: r.meta,
+                stats: Object.fromEntries(Object.entries(prev.stats).map(([k, v]) => [k, v + (r.stats[k] || 0)])),
+            }));
+            setPicked((p) => ({ ...p, ...Object.fromEntries(r.jobs.map((j, i) => [offset + i, j.known !== 'stelle'])) }));
+        });
+    };
+    const remaining = res?.meta ? Math.max(0, res.meta.matches - res.jobs.length) : 0;
 
     const pickedIdx = res?.ok ? res.jobs.map((_, i) => i).filter((i) => picked[i] && !done[i]) : [];
     const runImport = () => {
@@ -82,6 +106,12 @@ export default function RadarSourceProbe({ sources = [] }) {
                     <input type="checkbox" checked={devOnly} onChange={(e) => setDevOnly(e.target.checked)} />
                     <span>Nur Entwickler-Stellen <span className="an-muted">— Titel mit Entwickler/Developer/Engineer …{source === 'theirstack' ? ' (filtert schon in der Abfrage, spart Credits)' : ' (nachträglich gefiltert)'}</span></span>
                 </label>
+                {source === 'jobsdb' && (
+                    <label className="an-check">
+                        <input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} disabled={res?.meta?.done} />
+                        <span>Weitere Seiten aus dem Export nachladen <span className="an-muted">— vergrößert den Vorrat, in dem gesucht wird (nicht die Anzeige); verbraucht Kontingent, je Abfrage bis zu 2.000 Stellen</span></span>
+                    </label>
+                )}
                 {current && <p className="an-sf-note" style={{ margin: 0 }}>{current.note}{!current.ready && ` – bitte ${current.keyEnv} in der Server-Konfiguration eintragen.`}</p>}
             </form>
 
@@ -93,6 +123,7 @@ export default function RadarSourceProbe({ sources = [] }) {
                         <strong>{res.stats.total}</strong> Stellen{res.stats.filtered ? ` (${res.stats.filtered} Nicht-Entwickler ausgeblendet)` : ''} · {res.stats.de} in Deutschland/ohne Land ·{' '}
                         <strong>{res.stats.neu} neu</strong> · {res.stats.firma} bei bekannter Firma · {res.stats.stelle} schon im Radar ·{' '}
                         {res.stats.mitDomain} mit Firmen-Domain · {res.stats.mitBeschreibung} mit Beschreibung
+                        {res.meta && <><br /><strong>{res.meta.matches.toLocaleString('de-DE')} Treffer im Export</strong>{res.meta.matches > res.jobs.length ? ` – ${res.jobs.length} angezeigt, weitere über „Weitere Treffer anzeigen“ unter der Liste` : ''} · {res.meta.pool.toLocaleString('de-DE')} Stellen zwischengespeichert{res.meta.loaded ? ` (${res.meta.loaded.toLocaleString('de-DE')} gerade nachgeladen)` : ''} · {res.meta.done ? 'Export vollständig geladen' : 'weitere Seiten per Haken nachladbar'}</>}
                         {source === 'nomado' && <><br />Daten: <a href="https://www.nomado24.de" target="_blank" rel="noopener noreferrer">Nomado24</a></>}
                     </p>
                     <div className="an-form-actions" style={{ margin: '8px 0', flexWrap: 'wrap' }}>
@@ -138,6 +169,14 @@ export default function RadarSourceProbe({ sources = [] }) {
                             </tbody>
                         </table>
                     </div>
+                    {remaining > 0 && (
+                        <div className="an-form-actions" style={{ marginTop: 12 }}>
+                            <button type="button" className="an-btn-secondary an-btn-small" onClick={showMore} disabled={paging}>
+                                {paging ? 'Lade …' : `Weitere ${Math.min(remaining, Number(lastQuery?.limit) || 25)} von ${remaining.toLocaleString('de-DE')} Treffern anzeigen`}
+                            </button>
+                            <span className="an-muted">aus dem Zwischenspeicher, verbraucht kein Kontingent</span>
+                        </div>
+                    )}
                 </div>
             )}
         </div>
