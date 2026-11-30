@@ -102,7 +102,8 @@ export function wordMatcher(word) {
     return new RegExp(`(?<![\\p{L}\\p{N}])${w}`, 'iu');
 }
 
-async function searchJobsDb({ q, limit, devOnly = true, more = false, offset = 0 }) {
+async function searchJobsDb({ q, limit, devOnly = true, more = false, next = '' }) {
+    const offset = Math.max(0, Number(next) || 0);
     const key = (process.env.JOBSDB_API_KEY || '').trim();
     const base = (process.env.JOBSDB_API_BASE || '').trim().replace(/\/+$/, '');
     if (!key) throw new SourceError('JOBSDB_API_KEY fehlt in der Server-Konfiguration.');
@@ -130,16 +131,21 @@ async function searchJobsDb({ q, limit, devOnly = true, more = false, offset = 0
         .filter((j) => j.active && (!devOnly || isDevTitle(j.title)))
         .filter((j) => { const text = `${j.title} ${j.company} ${j.description}`; return matchers.every((m) => m.test(text)); })
         .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
-    // offset > 0 = „Weitere Treffer anzeigen“: nur blättern, nichts nachladen.
-    return Object.assign(hits.slice(offset, offset + limit), { meta: { offset, pool: pool.jobs.length, loaded, done: pool.done, matches: hits.length } });
+    // next = Position für „Weitere Treffer anzeigen“: nur blättern, nichts nachladen.
+    return Object.assign(hits.slice(offset, offset + limit), { meta: { next: offset + limit < hits.length ? String(offset + limit) : '', free: true, pool: pool.jobs.length, loaded, done: pool.done, matches: hits.length } });
 }
 
 // ─── Nomado24 ──────────────────────────────────────────────────────────────
 // GET https://api.nomado24.de/api/public/v2/jobs?q=…&country=DE&limit=… (ohne Key).
-async function searchNomado({ q, limit }) {
-    const url = `https://api.nomado24.de/api/public/v2/jobs?q=${encodeURIComponent(q)}&country=DE&limit=${Math.min(100, limit)}`;
+// Weiterblättern über nextCursor; mit cursor dürfen nur cursor + limit gesendet werden.
+async function searchNomado({ q, limit, next = '' }) {
+    const lim = Math.min(100, limit);
+    const url = next
+        ? `https://api.nomado24.de/api/public/v2/jobs?cursor=${encodeURIComponent(next)}&limit=${lim}`
+        : `https://api.nomado24.de/api/public/v2/jobs?q=${encodeURIComponent(q)}&country=DE&limit=${lim}`;
     const body = await getJson(url, { headers: { Accept: 'application/json' } });
-    return (body?.data || []).map((j) => ({
+    const p = body?.pagination || {};
+    const jobs = (body?.data || []).map((j) => ({
         source: 'nomado', id: str(j.id),
         title: str(j.title),
         company: str(j.company?.name),
@@ -154,12 +160,16 @@ async function searchNomado({ q, limit }) {
         description: '',
         origin: j,
     }));
+    return Object.assign(jobs, { meta: { next: p.hasNext && p.nextCursor ? str(p.nextCursor) : '', free: true } });
 }
 
 // ─── TheirStack ────────────────────────────────────────────────────────────
 // POST https://api.theirstack.com/v1/jobs/search (Bearer). Jede gelieferte Stelle
 // kostet 1 Credit → Limit bewusst klein halten (Free: max. 25 pro Abfrage).
-async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30 }) {
+// Weiterblättern über page (gleiches limit); jede weitere Seite kostet wieder Credits.
+async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30, next = '' }) {
+    const lim = Math.min(25, limit);
+    const page = Math.max(0, Number(next) || 0);
     const key = (process.env.THEIRSTACK_API_KEY || '').trim();
     if (!key) throw new SourceError('THEIRSTACK_API_KEY fehlt in der Server-Konfiguration.');
     const body = await getJson('https://api.theirstack.com/v1/jobs/search', {
@@ -170,11 +180,12 @@ async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30 }) {
             job_description_contains_or: [q],
             ...(devOnly ? { job_title_or: DEV_TITLE_WORDS } : {}),
             posted_at_max_age_days: maxAgeDays,
-            limit: Math.min(25, limit),
-            page: 0,
+            limit: lim,
+            page,
         }),
     });
-    return (body?.data || []).map((j) => {
+    const list = body?.data || [];
+    const jobs = list.map((j) => {
         const loc = (j.locations || [])[0] || {};
         return {
             source: 'theirstack', id: str(j.id),
@@ -192,17 +203,35 @@ async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30 }) {
             origin: { ...j, description: j.description ? `${str(j.description).slice(0, 300)} …` : '' },
         };
     });
+    const total = Number(body?.metadata?.total_results) || 0;
+    const more = list.length >= lim && (!total || (page + 1) * lim < total);
+    return Object.assign(jobs, { meta: { next: more ? String(page + 1) : '', free: false, matches: total || undefined } });
+}
+
+// Kontostand (kostenlos): GET /v1/billing/credit-balance → { credits, used_credits,
+// credits_left, earliest_expiration }. Monatliches Kontingent, erneuert zum Ablaufdatum.
+export async function getTheirStackCredits() {
+    const key = (process.env.THEIRSTACK_API_KEY || '').trim();
+    if (!key) return null;
+    try {
+        const b = await getJson('https://api.theirstack.com/v1/billing/credit-balance', { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+        const total = Number(b?.credits) || 0;
+        const used = Number(b?.used_credits) || 0;
+        return { total, used, left: b?.credits_left != null ? Number(b.credits_left) : Math.max(0, total - used), renews: str(b?.earliest_expiration).slice(0, 10) };
+    } catch {
+        return null;
+    }
 }
 
 const SEARCH = { jobsdb: searchJobsDb, nomado: searchNomado, theirstack: searchTheirStack };
 
-export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true, more = false, offset = 0 } = {}) {
+export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true, more = false, next = '' } = {}) {
     const fn = SEARCH[source];
     if (!fn) return { ok: false, error: 'Unbekannte Quelle.' };
     const query = str(q).slice(0, 100);
     if (!query) return { ok: false, error: 'Bitte einen Suchbegriff angeben.' };
     try {
-        const all = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)), devOnly: !!devOnly, more: !!more, offset: Math.max(0, Number(offset) || 0) });
+        const all = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)), devOnly: !!devOnly, more: !!more, next: str(next).slice(0, 2000) });
         const jobs = devOnly ? all.filter((j) => isDevTitle(j.title)) : all;
         return { ok: true, jobs, filtered: all.length - jobs.length, meta: all.meta || null };
     } catch (e) {

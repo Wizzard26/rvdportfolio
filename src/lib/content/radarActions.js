@@ -20,7 +20,7 @@ import { getShare, setShareJobText } from '@/lib/content/sharesStore';
 import { fetchJobText } from '@/lib/content/jobText';
 import { checkCompanyJobs } from '@/lib/content/radarStellenCheck';
 import { fingerprintUrl, scrapeCareerJobs, suggestCompanyName } from '@/lib/content/radarFingerprint';
-import { searchJobSource } from '@/lib/content/jobSources';
+import { searchJobSource, getTheirStackCredits } from '@/lib/content/jobSources';
 import { ccDetect } from '@/lib/content/radarCommonCrawl';
 import { searchArbeitsagentur, fetchJobDetail } from '@/lib/content/radarBundesagentur';
 
@@ -172,10 +172,10 @@ export async function mergeCompaniesAction(formData) {
 
 // Testseite „Weitere Quellen“: eine Quelle abfragen und markieren, was schon im
 // Radar steht. Liest nur — legt nichts an.
-export async function probeJobSourceAction({ source = '', q = '', limit = 25, devOnly = true, more = false, offset = 0 } = {}) {
+export async function probeJobSourceAction({ source = '', q = '', limit = 25, devOnly = true, more = false, next = '' } = {}) {
     await requireAdmin();
-    const res = await searchJobSource(String(source), { q, limit, devOnly, more, offset });
-    if (!res.ok) return res;
+    const res = await searchJobSource(String(source), { q, limit, devOnly, more, next });
+    if (!res.ok) return source === 'theirstack' ? { ...res, credits: await getTheirStackCredits() } : res;
     const marks = annotateKnownJobs(res.jobs);
     const jobs = res.jobs.map((j, i) => ({ ...j, ...marks[i] }));
     const de = jobs.filter((j) => !j.country || /^(de|deu|germany|deutschland)$/i.test(j.country));
@@ -190,6 +190,8 @@ export async function probeJobSourceAction({ source = '', q = '', limit = 25, de
             mitBeschreibung: jobs.filter((j) => j.description).length,
         },
         meta: res.meta,
+        // TheirStack: Kontostand nach der Abfrage neu lesen (kostenlos).
+        credits: source === 'theirstack' ? await getTheirStackCredits() : undefined,
     };
 }
 
