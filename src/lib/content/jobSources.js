@@ -65,12 +65,14 @@ function salaryText(min, max, currency, period) {
 }
 
 // ─── jobs-database.de ──────────────────────────────────────────────────────
-// GET https://api.jobs-database.de/v1/search?q=… (X-API-Key). Feldnamen sind nur
-// teilweise dokumentiert → tolerant lesen; Rohdaten bleiben unter origin sichtbar.
+// GET <JOBSDB_API_BASE>/search?q=… (X-API-Key). Base-URL kommt mit dem Zugang
+// (Standard: https://api.jobs-database.de/v1). Feldnamen sind nur teilweise
+// dokumentiert → tolerant lesen; Rohdaten bleiben unter origin sichtbar.
 async function searchJobsDb({ q, limit }) {
     const key = (process.env.JOBSDB_API_KEY || '').trim();
     if (!key) throw new SourceError('JOBSDB_API_KEY fehlt in der Server-Konfiguration.');
-    const url = `https://api.jobs-database.de/v1/search?q=${encodeURIComponent(q)}&limit=${limit}`;
+    const base = ((process.env.JOBSDB_API_BASE || '').trim() || 'https://api.jobs-database.de/v1').replace(/\/+$/, '');
+    const url = `${base}/search?q=${encodeURIComponent(q)}&limit=${limit}`;
     const body = await getJson(url, { headers: { 'X-API-Key': key, Accept: 'application/json' } });
     const list = Array.isArray(body) ? body : (body?.data || body?.jobs || body?.results || body?.items || []);
     return list.map((j) => {
