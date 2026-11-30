@@ -3,6 +3,7 @@ import { createShare } from './sharesStore';
 import { applyShareDefaults } from './shareDefaults';
 import { companyKey, sameCompany, sameTitle, urlKey, baRefFromUrl, findOpportunityGroups } from './radarDedupe';
 import { nameIssue, isSuspiciousName, cleanLegalName } from './radarNames';
+import { PLATTFORMEN, FRONTENDS, THEMES } from '@/lib/radarTech';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -20,25 +21,26 @@ function normalizeDomain(input) {
         .replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
 }
 
-// ─── Plattform (Scan + Handkorrektur) ─────────────────────────────────────
-// Der Scan schreibt in radar_tech_snapshots; eine manuelle Plattform an der Firma
-// (plattform_manuell) schlägt den Scan überall und wird von Re-Scans nie überschrieben.
-export const PLATTFORMEN = ['shopware6', 'shopware5', 'shopware', 'shopify', 'woocommerce', 'magento', 'oxid', 'custom', 'unbekannt'];
+// ─── Technikprofil (Scan + Handkorrektur) ─────────────────────────────────
+// Der Scan schreibt in radar_tech_snapshots; manuelle Werte an der Firma
+// (plattform_/frontend_/theme_manuell) schlagen den Scan und werden von Re-Scans
+// nie überschrieben.
 const SNAP_COL = (col) => `(SELECT ${col} FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1)`;
 const PLAT_SQL = `COALESCE(NULLIF(c.plattform_manuell, ''), ${SNAP_COL('plattform')})`;
 const VERSION_SQL = `CASE WHEN c.plattform_manuell != '' THEN c.version_manuell ELSE ${SNAP_COL('version')} END`;
 const EOL_SQL = `CASE WHEN c.plattform_manuell = 'shopware5' THEN 1 WHEN c.plattform_manuell != '' THEN 0 ELSE ${SNAP_COL('version_eol')} END`;
 
-// Snapshot mit Handkorrektur überlagern (auch ohne Scan → Minimal-Objekt).
+// Snapshot mit Handkorrekturen überlagern (auch ohne Scan → Minimal-Objekt).
 function withPlatformOverride(c, snap) {
-    const manual = (c?.plattform_manuell || '').trim();
-    if (!manual) return snap || null;
-    return {
-        ...(snap || {}),
-        plattform: manual, version: (c.version_manuell || '').trim(),
-        version_eol: manual === 'shopware5' ? 1 : 0,
-        plattform_confidence: 1, manuell: true, scan_plattform: snap?.plattform || '',
-    };
+    const plat = (c?.plattform_manuell || '').trim();
+    const fe = (c?.frontend_manuell || '').trim();
+    const theme = (c?.theme_manuell || '').trim();
+    if (!plat && !fe && !theme) return snap || null;
+    const out = { ...(snap || {}), scan: snap || null };
+    if (plat) Object.assign(out, { plattform: plat, version: (c.version_manuell || '').trim(), version_eol: plat === 'shopware5' ? 1 : 0, plattform_confidence: 1, manuell: true });
+    if (fe) Object.assign(out, { frontend: fe, frontend_manuell: true });
+    if (theme) Object.assign(out, { theme_typ: theme, theme_manuell: true });
+    return out;
 }
 
 // ─── Firmen ───────────────────────────────────────────────────────────────
@@ -67,6 +69,8 @@ function companyFields(d) {
         notiz: (d.notiz || '').trim(),
         plattform_manuell: PLATTFORMEN.includes(d.plattform_manuell) ? d.plattform_manuell : '',
         version_manuell: PLATTFORMEN.includes(d.plattform_manuell) ? (d.version_manuell || '').toString().trim().slice(0, 20) : '',
+        frontend_manuell: FRONTENDS.includes(d.frontend_manuell) ? d.frontend_manuell : '',
+        theme_manuell: THEMES.includes(d.theme_manuell) ? d.theme_manuell : '',
         aktiv: d.aktiv ? 1 : 0,
         now: Date.now(),
     };
@@ -219,10 +223,10 @@ export function createCompany(data) {
     return db.prepare(`
         INSERT INTO radar_companies (domain, name, rechtsform, handelsregister, ust_id, geschaeftsfuehrer,
             strasse, plz, ort, region, distanz_km, typ,
-            themengebiete, inhouse_team, karriere_url, linkedin_url, github_org, notiz, plattform_manuell, version_manuell, aktiv, created_at, updated_at)
+            themengebiete, inhouse_team, karriere_url, linkedin_url, github_org, notiz, plattform_manuell, version_manuell, frontend_manuell, theme_manuell, aktiv, created_at, updated_at)
         VALUES (@domain, @name, @rechtsform, @handelsregister, @ust_id, @geschaeftsfuehrer,
             @strasse, @plz, @ort, @region, @distanz_km, @typ,
-            @themengebiete, @inhouse_team, @karriere_url, @linkedin_url, @github_org, @notiz, @plattform_manuell, @version_manuell, @aktiv, @now, @now)
+            @themengebiete, @inhouse_team, @karriere_url, @linkedin_url, @github_org, @notiz, @plattform_manuell, @version_manuell, @frontend_manuell, @theme_manuell, @aktiv, @now, @now)
     `).run(f).lastInsertRowid;
 }
 
@@ -234,7 +238,8 @@ export function updateCompany(id, data) {
             plz=@plz, ort=@ort, region=@region, distanz_km=@distanz_km, typ=@typ, themengebiete=@themengebiete,
             inhouse_team=@inhouse_team, karriere_url=@karriere_url, linkedin_url=@linkedin_url,
             github_org=@github_org, notiz=@notiz, plattform_manuell=@plattform_manuell,
-            version_manuell=@version_manuell, aktiv=@aktiv, updated_at=@now WHERE id=@id
+            version_manuell=@version_manuell, frontend_manuell=@frontend_manuell, theme_manuell=@theme_manuell,
+            aktiv=@aktiv, updated_at=@now WHERE id=@id
     `).run({ id: Number(id), ...f });
     updateLeadScore(db, Number(id)); // Plattform fließt in die Prio ein
 }
@@ -991,7 +996,7 @@ export function getLatestSnapshot(companyId, { raw = false } = {}) {
     const db = getContentDb();
     const snap = db.prepare('SELECT * FROM radar_tech_snapshots WHERE company_id = ? ORDER BY erhoben_am DESC, id DESC LIMIT 1').get(Number(companyId)) || null;
     if (raw) return snap;
-    return withPlatformOverride(db.prepare('SELECT plattform_manuell, version_manuell FROM radar_companies WHERE id = ?').get(Number(companyId)), snap);
+    return withPlatformOverride(db.prepare('SELECT plattform_manuell, version_manuell, frontend_manuell, theme_manuell FROM radar_companies WHERE id = ?').get(Number(companyId)), snap);
 }
 
 export function getFindings(companyId) {

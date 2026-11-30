@@ -642,6 +642,8 @@ function migrate(database) {
     ensureColumn(database, 'radar_opportunities', 'weitere_quellen', "TEXT NOT NULL DEFAULT ''"); // weitere Links derselben Stelle (eine pro Zeile)
     ensureColumn(database, 'radar_companies', 'plattform_manuell', "TEXT NOT NULL DEFAULT ''"); // Handkorrektur, schlägt den Scan ('' = Scan gilt)
     ensureColumn(database, 'radar_companies', 'version_manuell', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'radar_companies', 'frontend_manuell', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'radar_companies', 'theme_manuell', "TEXT NOT NULL DEFAULT ''");
     // Domain nur einmal — aber PARTIELL: leere Domains (Firmen ohne Website, z. B.
     // Arbeitgeber aus Job-Anzeigen) müssen mehrfach erlaubt sein. Früher wurde hier
     // fälschlich ein voller Unique-Index angelegt → mehrere '' kollidierten. Reparieren.

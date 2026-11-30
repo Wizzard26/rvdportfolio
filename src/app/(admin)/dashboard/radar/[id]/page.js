@@ -13,6 +13,7 @@ import CareerScrapeButton from '@/components/analytics/CareerScrapeButton';
 import RadarRowActions from '@/components/analytics/RadarRowActions';
 import RadarStellenCheck from '@/components/analytics/RadarStellenCheck';
 import RadarOppDupHint from '@/components/analytics/RadarOppDupHint';
+import { platformLabel, frontendLabel, themeLabel } from '@/lib/radarTech';
 
 export const dynamic = 'force-dynamic';
 
@@ -203,9 +204,9 @@ export default async function RadarCompanyDetail({ params }) {
                 <section className="an-card an-full">
                     <h2>Technikprofil</h2>
                     <div className="an-tiles">
-                        <div className="an-tile"><div className="an-tile-label">Plattform</div><div className="an-tile-value" style={{ fontSize: '1.1rem' }}>{snap.plattform}{snap.version ? ` ${snap.version}` : ''}{snap.version_eol ? ' ⚠' : ''}</div><div className="an-tile-hint">{snap.manuell ? <>manuell gesetzt{snap.scan_plattform && snap.scan_plattform !== snap.plattform ? ` · Scan: ${snap.scan_plattform}` : ''} · <Link href={`/dashboard/radar/${c.id}/edit`}>ändern</Link></> : <>Confidence {Math.round((snap.plattform_confidence || 0) * 100)}% · <Link href={`/dashboard/radar/${c.id}/edit`}>korrigieren</Link></>}</div></div>
-                        <div className="an-tile"><div className="an-tile-label">Frontend</div><div className="an-tile-value" style={{ fontSize: '1.05rem' }}>{snap.frontend}</div></div>
-                        <div className="an-tile"><div className="an-tile-label">Theme</div><div className="an-tile-value" style={{ fontSize: '1.05rem' }}>{snap.theme_typ || '—'}</div></div>
+                        <div className="an-tile"><div className="an-tile-label">Plattform</div><div className="an-tile-value" style={{ fontSize: '1.1rem' }}>{platformLabel(snap.plattform)}{snap.version ? ` ${snap.version}` : ''}{snap.version_eol ? ' ⚠' : ''}</div><div className="an-tile-hint">{snap.manuell ? <>manuell gesetzt{snap.scan?.plattform && snap.scan.plattform !== snap.plattform ? ` · Scan: ${platformLabel(snap.scan.plattform)}` : ''}</> : <>Confidence {Math.round((snap.plattform_confidence || 0) * 100)}%</>} · <Link href={`/dashboard/radar/${c.id}/edit`}>{snap.manuell ? 'ändern' : 'korrigieren'}</Link></div></div>
+                        <div className="an-tile"><div className="an-tile-label">Frontend</div><div className="an-tile-value" style={{ fontSize: '1.05rem' }}>{frontendLabel(snap.frontend) || '—'}</div>{snap.frontend_manuell && <div className="an-tile-hint">manuell gesetzt{snap.scan?.frontend && snap.scan.frontend !== snap.frontend ? ` · Scan: ${frontendLabel(snap.scan.frontend)}` : ''}</div>}</div>
+                        <div className="an-tile"><div className="an-tile-label">Theme</div><div className="an-tile-value" style={{ fontSize: '1.05rem' }}>{themeLabel(snap.theme_typ) || '—'}</div>{snap.theme_manuell && <div className="an-tile-hint">manuell gesetzt{snap.scan?.theme_typ && snap.scan.theme_typ !== snap.theme_typ ? ` · Scan: ${themeLabel(snap.scan.theme_typ)}` : ''}</div>}</div>
                         <div className="an-tile"><div className="an-tile-label">Security-Header</div><div className="an-tile-value" style={{ fontSize: '0.95rem' }}>{['hsts', 'csp', 'xfo'].filter((k) => sec[k]).join(', ').toUpperCase() || '—'}</div></div>
                     </div>
                     <p className="an-card-note">

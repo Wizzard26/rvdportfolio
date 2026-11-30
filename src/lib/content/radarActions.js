@@ -36,6 +36,7 @@ function companyData(fd) {
         linkedin_url: fd.get('linkedin_url'), github_org: fd.get('github_org'),
         notiz: fd.get('notiz'), aktiv: fd.get('aktiv') ? 1 : 0,
         plattform_manuell: (fd.get('plattform_manuell') || '').toString(), version_manuell: fd.get('version_manuell'),
+        frontend_manuell: (fd.get('frontend_manuell') || '').toString(), theme_manuell: (fd.get('theme_manuell') || '').toString(),
     };
 }
 

@@ -23,7 +23,7 @@ export default async function EditRadarCompany({ params }) {
                 </div>
             </div>
             <section className="an-card an-card-form">
-                <RadarCompanyForm action={updateCompanyAction} company={company} scan={scan ? { plattform: scan.plattform, version: scan.version, confidence: scan.plattform_confidence } : null} />
+                <RadarCompanyForm action={updateCompanyAction} company={company} scan={scan ? { plattform: scan.plattform, version: scan.version, frontend: scan.frontend, theme: scan.theme_typ } : null} />
             </section>
         </div>
     );

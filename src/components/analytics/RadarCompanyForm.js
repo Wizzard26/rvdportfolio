@@ -2,6 +2,10 @@
 
 import { useActionState } from 'react';
 import Link from 'next/link';
+import { PLATFORM_OPTIONS, FRONTEND_OPTIONS, THEME_OPTIONS, platformLabel, frontendLabel, themeLabel } from '@/lib/radarTech';
+
+// Handkorrektur im Technikprofil: '' = Scan-Ergebnis gilt.
+const autoLabel = (val, label) => `automatisch (Scan)${val ? `: ${label(val)}` : ' – noch nicht gescannt'}`;
 
 const TYPES = [
     ['inhouse_shop', 'Inhouse-Shop (Bewerbung)'],
@@ -10,14 +14,6 @@ const TYPES = [
     ['dienstleister', 'Dienstleister'],
     ['unbekannt', 'unbekannt'],
 ];
-
-// Handkorrektur der Plattform ('' = Scan-Ergebnis gilt). Werte wie PLATTFORMEN im radarStore.
-const PLATFORMS = [
-    ['shopware6', 'Shopware 6'], ['shopware5', 'Shopware 5'], ['shopware', 'Shopware (Version unklar)'],
-    ['shopify', 'Shopify'], ['woocommerce', 'WooCommerce'], ['magento', 'Magento'], ['oxid', 'Oxid'],
-    ['custom', 'Eigenentwicklung / anderes System'], ['unbekannt', 'unbekannt (kein Shop erkennbar)'],
-];
-const platLabel = (v) => PLATFORMS.find(([val]) => val === v)?.[1] || v;
 
 export default function RadarCompanyForm({ action, company, scan = null }) {
     const [state, formAction, pending] = useActionState(action, { error: null, values: null });
@@ -48,16 +44,30 @@ export default function RadarCompanyForm({ action, company, scan = null }) {
                     </select></label>
             </div>
 
-            <div className="an-field-row">
-                <label className="an-field"><span>Plattform</span>
-                    <select name="plattform_manuell" defaultValue={v.plattform_manuell || ''}>
-                        <option value="">automatisch (Scan){scan?.plattform ? `: ${platLabel(scan.plattform)}${scan.version ? ` ${scan.version}` : ''}` : ' – noch nicht gescannt'}</option>
-                        {PLATFORMS.map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
-                    </select></label>
-                <label className="an-field"><span>Version <span className="an-muted">(optional, z. B. 6.5)</span></span>
-                    <input name="version_manuell" defaultValue={v.version_manuell || ''} placeholder="nur bei manueller Plattform" /></label>
-            </div>
-            <p className="an-sf-note" style={{ marginTop: -6 }}>Eine manuell gewählte Plattform gilt vor dem Scan-Ergebnis (Liste, Filter, Prio) und wird von Re-Scans nicht überschrieben.</p>
+            <fieldset className="an-fieldset">
+                <legend>Technikprofil <span className="an-muted">— Handkorrektur, gilt vor dem Scan und wird von Re-Scans nicht überschrieben</span></legend>
+                <div className="an-field-row">
+                    <label className="an-field"><span>Plattform</span>
+                        <select name="plattform_manuell" defaultValue={v.plattform_manuell || ''}>
+                            <option value="">{autoLabel(scan?.plattform && `${scan.plattform}`, (x) => `${platformLabel(x)}${scan?.version ? ` ${scan.version}` : ''}`)}</option>
+                            {PLATFORM_OPTIONS.map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
+                        </select></label>
+                    <label className="an-field"><span>Version <span className="an-muted">(optional, z. B. 6.5)</span></span>
+                        <input name="version_manuell" defaultValue={v.version_manuell || ''} placeholder="nur bei manueller Plattform" /></label>
+                </div>
+                <div className="an-field-row">
+                    <label className="an-field"><span>Frontend</span>
+                        <select name="frontend_manuell" defaultValue={v.frontend_manuell || ''}>
+                            <option value="">{autoLabel(scan?.frontend, frontendLabel)}</option>
+                            {FRONTEND_OPTIONS.map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
+                        </select></label>
+                    <label className="an-field"><span>Theme</span>
+                        <select name="theme_manuell" defaultValue={v.theme_manuell || ''}>
+                            <option value="">{autoLabel(scan?.theme, themeLabel)}</option>
+                            {THEME_OPTIONS.map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
+                        </select></label>
+                </div>
+            </fieldset>
 
             <label className="an-field"><span>Themengebiete <span className="an-muted">(Komma-getrennt)</span></span>
                 <input name="themengebiete" defaultValue={v.themengebiete || ''} placeholder="Tiernahrung, Industrie, Automotive" /></label>
