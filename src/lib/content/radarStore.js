@@ -4,6 +4,7 @@ import { applyShareDefaults } from './shareDefaults';
 import { companyKey, sameCompany, sameTitle, urlKey, baRefFromUrl, findOpportunityGroups } from './radarDedupe';
 import { nameIssue, isSuspiciousName, cleanLegalName } from './radarNames';
 import { PLATTFORMEN, FRONTENDS, THEMES } from '@/lib/radarTech';
+import { jobRelevance, isRelevantJob } from '@/lib/content/radarRelevance';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -148,7 +149,14 @@ export function countCompanies({ q = '', typ = '', status = 'aktiv', plattform =
 }
 
 // Sortierungen der Radar-Liste.
+// „Neue Stelle“ = in den letzten 7 Tagen gefunden und noch unbearbeitet (Status neu).
+const NEW_OPP_DAYS = 7;
+const NEW_OPP_SQL = (since) => `(SELECT MAX(o.gefunden_am) FROM radar_opportunities o WHERE o.company_id = c.id AND o.status = 'neu' AND o.gefunden_am >= ${Number(since)})`;
+const newSince = () => Date.now() - NEW_OPP_DAYS * DAY_MS;
+
+// sql darf eine Funktion sein (Zeitfenster wird pro Abfrage berechnet).
 export const RADAR_SORTS = {
+    standard: { label: 'Neue Stellen zuerst, dann Prio', sql: () => `(${NEW_OPP_SQL(newSince())} IS NULL) ASC, ${NEW_OPP_SQL(newSince())} DESC, c.prio_score DESC, c.updated_at DESC` },
     prio: { label: 'Prio', sql: 'c.prio_score DESC, c.updated_at DESC' },
     neu: { label: 'Neueste zuerst', sql: 'c.created_at DESC, c.id DESC' },
     stelle: { label: 'Neueste Stelle', sql: 'last_opp_at DESC, c.created_at DESC' },
@@ -156,10 +164,11 @@ export const RADAR_SORTS = {
     alt: { label: 'Älteste zuerst', sql: 'c.created_at ASC, c.id ASC' },
 };
 
-export function getCompanies({ q = '', typ = '', pipeline = '', sort = 'prio', status = 'aktiv', plattform = '', plz = '', eignung = '', quelle = '', beworben = '', merk = '', seit = '', limit = 0, offset = 0 } = {}) {
+export function getCompanies({ q = '', typ = '', pipeline = '', sort = 'standard', status = 'aktiv', plattform = '', plz = '', eignung = '', quelle = '', beworben = '', merk = '', seit = '', limit = 0, offset = 0 } = {}) {
     const db = getContentDb();
     const { where, p } = radarCompanyWhere({ q, typ, status, plattform, plz, eignung, quelle, beworben, merk, seit });
-    const order = (RADAR_SORTS[sort] || RADAR_SORTS.prio).sql;
+    const sortDef = (RADAR_SORTS[sort] || RADAR_SORTS.standard).sql;
+    const order = typeof sortDef === 'function' ? sortDef() : sortDef;
     const lim = limit ? `LIMIT ${Math.max(1, Number(limit) || 50)} OFFSET ${Math.max(0, Number(offset) || 0)}` : '';
     const params = { ...p };
     if (pipeline) params.pipeline = pipeline;
@@ -168,6 +177,7 @@ export function getCompanies({ q = '', typ = '', pipeline = '', sort = 'prio', s
             (SELECT COUNT(*) FROM radar_opportunities o WHERE o.company_id = c.id) AS opp_count,
             ${COUNT_COLS},
             (SELECT MAX(o.gefunden_am) FROM radar_opportunities o WHERE o.company_id = c.id) AS last_opp_at,
+            (SELECT COUNT(*) FROM radar_opportunities o WHERE o.company_id = c.id AND o.status = 'neu' AND o.gefunden_am >= ${Number(newSince())}) AS new_opp_count,
             (SELECT COUNT(*) FROM radar_opportunities o WHERE o.company_id = c.id AND o.check_status = 'offline') AS offline_count,
             (SELECT COUNT(*) FROM radar_opportunities o WHERE o.company_id = c.id AND o.status IN (${OFFEN_SQL})) AS open_count,
             ${PLAT_SQL} AS plattform,
@@ -745,17 +755,24 @@ export function markJobScanned(id) {
 // Phase 3A: extrahierte Stellen einer Karriereseite als Chancen-Entwürfe anlegen.
 // Dedupe gegen bestehende Titel derselben Firma; Typ folgt dem Firmentyp (Agentur
 // → Agenturstelle, sonst Inhouse-Stelle) und ist danach je Chance änderbar.
-export function importCareerJobs(companyId, jobs) {
+// filter: Relevanzfilter (nur Entwickler-Stellen, siehe radarRelevance.js). Ausgefilterte
+// Titel kommen mit Grund zurück, damit man Fehlgriffe sieht und notfalls ohne Filter holt.
+export function importCareerJobs(companyId, jobs, { filter = true } = {}) {
     const db = getContentDb();
     const c = db.prepare('SELECT typ FROM radar_companies WHERE id = ?').get(Number(companyId));
-    if (!c) return { added: 0, skipped: 0 };
+    if (!c) return { added: 0, skipped: 0, irrelevant: 0, ausgefiltert: [] };
     const typ = c.typ === 'agentur' ? 'job_agentur' : 'job_inhouse';
     // Abgleich per Link (auch firmenübergreifend) und ähnlichem Titel derselben Firma.
     const idx = buildOppIndex(db);
-    let added = 0; let skipped = 0; let reactivated = 0;
+    let added = 0; let skipped = 0; let reactivated = 0; let irrelevant = 0;
+    const ausgefiltert = [];
     for (const j of (jobs || [])) {
         const t = (j.titel || '').trim();
         if (!t) { skipped += 1; continue; }
+        if (filter) {
+            const rel = jobRelevance(t);
+            if (!rel.relevant) { irrelevant += 1; if (ausgefiltert.length < 40) ausgefiltert.push({ titel: t, grund: rel.grund }); continue; }
+        }
         const hit = matchOpp(idx, { companyId, titel: t, url: j.url || '' });
         if (hit) {
             if (absorbIntoOpp(db, idx, hit, { url: j.url || '' }) === 'reactivated') reactivated += 1;
@@ -770,7 +787,31 @@ export function importCareerJobs(companyId, jobs) {
         rescoreOpportunity(id);
         added += 1;
     }
-    return { added, skipped, reactivated };
+    return { added, skipped, reactivated, irrelevant, ausgefiltert };
+}
+
+// Aufräumen: bereits importierte, noch unbearbeitete Karriereseiten-Chancen, die den
+// Relevanzfilter nicht bestehen → verwerfen. Nur Altbestand von vor dem Filter, damit
+// bewusst „ohne Filter“ importierte Stellen nicht wieder verschwinden.
+const RELEVANZ_FILTER_SEIT = Date.parse('2026-11-30T17:00:00+01:00');
+function irrelevantCareerOpps(db) {
+    return db.prepare("SELECT id, titel FROM radar_opportunities WHERE quelle = 'karriereseite' AND status = 'neu' AND created_at < ?").all(RELEVANZ_FILTER_SEIT)
+        .filter((o) => !isRelevantJob(o.titel));
+}
+export function countIrrelevantCareerOpps() {
+    return irrelevantCareerOpps(getContentDb()).length;
+}
+export function discardIrrelevantCareerOpps() {
+    const db = getContentDb();
+    const list = irrelevantCareerOpps(db);
+    const now = Date.now();
+    db.transaction(() => {
+        for (const o of list) {
+            db.prepare("UPDATE radar_opportunities SET status = 'verworfen', verworfen_grund = @g, updated_at = @now WHERE id = @id AND status = 'neu'")
+                .run({ g: `nicht relevant (${jobRelevance(o.titel).grund})`, now, id: o.id });
+        }
+    })();
+    return list.length;
 }
 
 // Remote-Angabe der Chance → Freigabe-Arbeitsmodell.
@@ -1092,10 +1133,11 @@ export function saveFingerprint(result, typ) {
                 plz = CASE WHEN plz='' THEN @plz ELSE plz END,
                 ort = CASE WHEN ort='' THEN @ort ELSE ort END,
                 typ = @typ, inhouse_team = @inhouse_team,
-                karriere_url = CASE WHEN karriere_url='' THEN @karriere_url ELSE karriere_url END,
+                karriere_url = CASE WHEN karriere_url='' OR @karriere_explicit = 1 THEN @karriere_url ELSE karriere_url END,
                 linkedin_url = CASE WHEN linkedin_url='' THEN @linkedin_url ELSE linkedin_url END,
                 github_org = CASE WHEN github_org='' THEN @github_org ELSE github_org END,
                 updated_at=@now WHERE id=@id`).run({
+                karriere_explicit: r.company.karriere_explicit ? 1 : 0,
                 id: company.id, name: r.company.name || '', rechtsform: r.company.rechtsform || '',
                 handelsregister: r.company.handelsregister || '', ust_id: r.company.ust_id || '', geschaeftsfuehrer: r.company.geschaeftsfuehrer || '',
                 plz: r.company.plz || '', ort: r.company.ort || '', typ: companyType,

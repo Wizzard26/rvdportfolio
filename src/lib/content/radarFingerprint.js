@@ -253,16 +253,42 @@ export async function suggestCompanyName(rawUrl) {
     return { ok: true, ...pickCompanyName({ legalName, ...hints, domain: n.domain }) };
 }
 
+// Karriereseite als Einstieg (jobs.firma.de, karriere.firma.de, firma.de/karriere):
+// Firma = Hauptdomain, Technik wird dort erkannt, die eingegebene Seite wird Karriere-URL.
+// Bewerbermanagement-Systeme (firma.jobs.personio.de …) bleiben unangetastet.
+const CAREER_HOST = /^(jobs?|karriere|careers?|bewerbung|stellen|join)\./i;
+const ATS_HOST = /(personio|softgarden|greenhouse|lever\.co|workable|recruitee|ashbyhq|teamtailor|smartrecruiters|join\.com|onlyfy|rexx|dvinci|bamboohr|jobvite|successfactors|myworkdayjobs|breezy|concludis|umantis|haufe|hrworks)/i;
+const CAREER_SEG = /(^|[/_-])(karrieren?|jobs?|stellenangebote?|stellenausschreibung|offene-stellen|arbeiten-bei|karriere-bei|join-?us|werde-teil|wir-suchen)([/_.?-]|$)/i;
+// Nur Pfad + Query prüfen — der Host „jobs.firma.de“ ließ sonst jeden Link (auch
+// /apply?id=…) als Karriereseite durchgehen.
+const careerPath = (u) => { try { const x = new URL(u); return CAREER_SEG.test(x.pathname + x.search); } catch { return CAREER_SEG.test(u || ''); } };
+
+export function careerEntry(n) {
+    if (!n || ATS_HOST.test(n.domain)) return null;
+    const onHost = CAREER_HOST.test(n.domain);
+    if (!onHost && !careerPath(n.url)) return null;
+    const mainDomain = onHost ? n.domain.replace(CAREER_HOST, '') : n.domain;
+    if (!mainDomain.includes('.')) return null;
+    return { careerUrl: n.url, main: normalizeUrl(mainDomain) };
+}
+
 export async function fingerprintUrl(rawUrl) {
-    const n = normalizeUrl(rawUrl);
-    if (!n) return { ok: false, error: 'Ungültige URL.' };
+    const entered = normalizeUrl(rawUrl);
+    if (!entered) return { ok: false, error: 'Ungültige URL.' };
+    const entry = careerEntry(entered);
+    let n = entry ? entry.main : entered;
 
     if (!(await robotsAllowsRoot(n.origin))) {
         return { ok: false, blocked: true, error: 'robots.txt verbietet den Zugriff — Domain ausgesetzt.' };
     }
 
     let home;
-    try { home = await fetchText(n.url); } catch (e) { return { ok: false, error: `Nicht erreichbar (${e.name === 'AbortError' ? 'Timeout' : 'Fetch-Fehler'}).` }; }
+    try { home = await fetchText(n.url); } catch (e) {
+        // Hauptdomain nicht erreichbar → wenigstens die eingegebene Karriereseite auswerten.
+        if (!entry) return { ok: false, error: `Nicht erreichbar (${e.name === 'AbortError' ? 'Timeout' : 'Fetch-Fehler'}).` };
+        n = { ...entered, domain: entry.main.domain };
+        try { home = await fetchText(n.url); } catch (e2) { return { ok: false, error: `Nicht erreichbar (${e2.name === 'AbortError' ? 'Timeout' : 'Fetch-Fehler'}).` }; }
+    }
     if (home.status === 403 || home.status === 429) return { ok: false, blocked: true, error: `Zugriff abgewiesen (${home.status}) — Domain aussetzen.` };
     const html = home.html;
 
@@ -276,9 +302,8 @@ export async function fingerprintUrl(rawUrl) {
     // Sitemap laden und daraus Jobs-/Impressum-/Kontakt-Seiten per Keyword ziehen —
     // fängt auch Seiten wie /ueber-uns/jobs-bei-… ab, die im Startseiten-Menü fehlen.
     const sitemapUrls = await fetchSitemapUrls(n.origin);
-    // Karriere-URL streng als Pfad-Segment matchen — verhindert Fehltreffer wie
+    // Karriere-URL streng als Pfad-Segment matchen (CAREER_SEG) — verhindert Fehltreffer wie
     // /bestellen, /baustellenzubehoer, /ausstellung (bloße Substrings von „stellen").
-    const CAREER_SEG = /(^|[/_-])(karrieren?|jobs?|stellenangebote?|stellenausschreibung|offene-stellen|arbeiten-bei|karriere-bei|join-?us|werde-teil|wir-suchen)([/_.?-]|$)/i;
     const IMPR_RE = 'impressum|imprint|legal';
     const KONTAKT_RE = 'kontakt|contact';
 
@@ -292,10 +317,11 @@ export async function fingerprintUrl(rawUrl) {
         platform.belege = [...(platform.belege || []), { signal: 'Shopware-6-Sitemap', beleg: '/sitemap/salesChannel-…' }];
     }
 
-    let karriere_url = sitemapUrls.find((u) => CAREER_SEG.test(u)) || '';
+    let karriere_url = entry?.careerUrl || sitemapUrls.find((u) => careerPath(u)) || '';
     if (!karriere_url) {
         for (const m of html.matchAll(/<a\b[^>]*href=["']([^"']+)["']/gi)) {
-            if (CAREER_SEG.test(m[1])) { karriere_url = abs(n.origin, m[1]); break; }
+            const u = abs(n.origin, m[1]);
+            if (careerPath(u)) { karriere_url = u; break; }
         }
     }
     const imprUrlAbs = pickUrl(sitemapUrls, IMPR_RE) || abs(n.origin, findLink(html, IMPR_RE));
@@ -340,7 +366,7 @@ export async function fingerprintUrl(rawUrl) {
         company: {
             domain: n.domain, name, name_source: picked.source, rechtsform: contact.rechtsform, plz: contact.plz, ort: contact.ort,
             handelsregister: contact.handelsregister, ust_id: contact.ust_id, geschaeftsfuehrer: contact.geschaeftsfuehrer,
-            karriere_url, linkedin_url, github_org, inhouse_team: team_signal,
+            karriere_url, karriere_explicit: !!entry, linkedin_url, github_org, inhouse_team: team_signal,
             notiz: `Auto-Scan ${new Date().toISOString().slice(0, 10)}: ${platform.plattform}${platform.version ? ' ' + platform.version : ''}${agentur_credit ? ' · ' + agentur_credit : ''}`,
         },
         contact,

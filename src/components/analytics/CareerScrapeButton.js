@@ -14,10 +14,21 @@ export default function CareerScrapeButton({ companyId }) {
             <button type="submit" className="an-btn-secondary an-btn-small" disabled={pending}>
                 <FiDownloadCloud aria-hidden="true" /> {pending ? 'Lese Karriereseite …' : 'Stellen von Karriereseite ziehen'}
             </button>
+            <label className="an-check" style={{ margin: 0 }} title="Relevanzfilter aus: auch Nicht-Entwickler-Stellen übernehmen">
+                <input type="checkbox" name="alle" value="1" /> <span className="an-muted">alle übernehmen (ohne Filter)</span>
+            </label>
             {state?.ok && state.found > 0 && (
                 <span className="an-badge an-badge--ok">
-                    {state.found} gefunden · {state.added} neu{state.skipped ? ` · ${state.skipped} bekannt` : ''}{state.reactivated ? ` · ${state.reactivated} reaktiviert` : ''}
+                    {state.found} gefunden · {state.added} neu{state.skipped ? ` · ${state.skipped} bekannt` : ''}{state.reactivated ? ` · ${state.reactivated} reaktiviert` : ''}{state.irrelevant ? ` · ${state.irrelevant} nicht relevant` : ''}
                 </span>
+            )}
+            {state?.ok && state.ausgefiltert?.length > 0 && (
+                <details style={{ flexBasis: '100%' }}>
+                    <summary className="an-muted" style={{ cursor: 'pointer' }}>Ausgefiltert ({state.irrelevant}) – branchenfremd oder Rolle zu weit weg vom Profil</summary>
+                    <ul className="an-card-note" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                        {state.ausgefiltert.map((a, i) => <li key={i}>{a.titel} <span className="an-muted">– {a.grund}</span></li>)}
+                    </ul>
+                </details>
             )}
             {state?.ok && state.found === 0 && (
                 <span className="an-badge an-badge--warn">

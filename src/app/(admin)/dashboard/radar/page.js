@@ -1,7 +1,7 @@
 import { requireAdminPage } from '@/lib/adminAuth';
 import Link from 'next/link';
 import { FiPlus, FiExternalLink, FiLock, FiTrash2, FiShield, FiUploadCloud, FiArchive, FiRotateCcw, FiCheckCircle, FiBookmark, FiGitMerge, FiSlash, FiEdit3, FiSearch } from 'react-icons/fi';
-import { getCompanies, getOpportunities, getContactsDueForDeletion, countCompaniesToRescan, countWronglyDeactivated, countCompanies, countCompaniesForJobScan, countMerkliste, countDuplicateGroups, countSuspiciousCompanyNames, countCompaniesForStellenCheck, RADAR_SORTS, SEIT_FILTER } from '@/lib/content/radarStore';
+import { getCompanies, getOpportunities, getContactsDueForDeletion, countCompaniesToRescan, countWronglyDeactivated, countIrrelevantCareerOpps, countCompanies, countCompaniesForJobScan, countMerkliste, countDuplicateGroups, countSuspiciousCompanyNames, countCompaniesForStellenCheck, RADAR_SORTS, SEIT_FILTER } from '@/lib/content/radarStore';
 import { deleteCompanyAction, deleteContactAction, archiveCompanyAction, markBeworbenAction, verwerfenCompanyAction, toggleMerklisteAction } from '@/lib/content/radarActions';
 import RadarRowActions from '@/components/analytics/RadarRowActions';
 import { formatNumber } from '@/lib/analytics/format';
@@ -85,12 +85,13 @@ export default async function RadarPage({ searchParams }) {
     const total = tabCounts[tabKey];
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const page = Math.min(pages, Math.max(1, parseInt(sp?.page, 10) || 1));
-    const companies = getCompanies({ ...sec, status, eignung, beworben, merk, sort: sort || 'prio', limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+    const companies = getCompanies({ ...sec, status, eignung, beworben, merk, sort: sort || 'standard', limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
 
     const opps = getOpportunities({});
     const dueContacts = getContactsDueForDeletion(14);
     const unscanned = countCompaniesToRescan('unscanned');
     const wrongDeactivated = countWronglyDeactivated();
+    const irrelevantOpps = countIrrelevantCareerOpps();
     const jobScanPending = countCompaniesForJobScan();
     const merkCount = countMerkliste();
     const dupGroups = countDuplicateGroups();
@@ -166,7 +167,7 @@ export default async function RadarPage({ searchParams }) {
                     <p className="an-card-note" style={{ margin: '0 0 8px' }}>
                         <strong>Karriereseiten-Scan</strong> der bereits erfassten Firmen → zusätzliche Stellen direkt von den Firmen (ergänzt die BA-Suche).
                     </p>
-                    <RadarJobScan pendingCount={jobScanPending} />
+                    <RadarJobScan pendingCount={jobScanPending} irrelevantCount={irrelevantOpps} />
                 </div>
                 <details style={{ marginTop: 16 }}>
                     <summary className="an-btn-secondary an-btn-small" style={{ display: 'inline-block' }}>Common-Crawl-Discovery (Prototyp)</summary>
@@ -265,7 +266,7 @@ export default async function RadarPage({ searchParams }) {
                         {Object.entries(SEIT_FILTER).map(([val, lbl]) => <option key={val} value={val}>{lbl}</option>)}
                     </select>
                     <select name="sort" defaultValue={sort} aria-label="Sortierung">
-                        {Object.entries(RADAR_SORTS).map(([val, o]) => <option key={val} value={val === 'prio' ? '' : val}>Sortierung: {o.label}</option>)}
+                        {Object.entries(RADAR_SORTS).map(([val, o]) => <option key={val} value={val === 'standard' ? '' : val}>Sortierung: {o.label}</option>)}
                     </select>
                     <button type="submit" className="an-btn-secondary an-btn-small">Filtern</button>
                 </form>
@@ -308,7 +309,7 @@ export default async function RadarPage({ searchParams }) {
                                                 : <span className="an-muted">nicht erkannt</span>}
                                         </td>
                                         <td style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }} title={[c.plz, c.ort].filter(Boolean).join(' ')}>{[c.plz, c.ort].filter(Boolean).join(' ') || '—'}</td>
-                                        <td>{formatNumber(c.opp_count)}{c.beworben_count > 0 ? <span className="an-muted" title="davon laufend beworben"> · {formatNumber(c.beworben_count)} bew.</span> : ''}{c.absage_count > 0 ? <span className="an-muted" title="davon abgesagt"> · {formatNumber(c.absage_count)} Abs.</span> : ''}</td>
+                                        <td>{formatNumber(c.opp_count)}{c.new_opp_count > 0 ? <span className="an-badge an-badge--ok" style={{ marginLeft: 4 }} title="In den letzten 7 Tagen gefunden, noch unbearbeitet">{c.new_opp_count === 1 ? 'neue Stelle' : `${c.new_opp_count} neue Stellen`}</span> : ''}{c.beworben_count > 0 ? <span className="an-muted" title="davon laufend beworben"> · {formatNumber(c.beworben_count)} bew.</span> : ''}{c.absage_count > 0 ? <span className="an-muted" title="davon abgesagt"> · {formatNumber(c.absage_count)} Abs.</span> : ''}</td>
                                         <td style={{ whiteSpace: 'nowrap' }} title={c.last_opp_at ? `Letzte Stelle gefunden: ${shortDate(c.last_opp_at)}` : ''}>
                                             {shortDate(c.created_at) || '—'}
                                             {c.created_at > 0 && jetzt - c.created_at < NEU_MS ? <span className="an-badge an-badge--ok" style={{ marginLeft: 4 }}>neu</span> : null}

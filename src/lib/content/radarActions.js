@@ -8,7 +8,7 @@ import {
     createOpportunity, setOpportunityStatus, deleteOpportunity, rescoreOpportunity,
     addContact, deleteContact, addOutreachBlock, liftBlocksAfterAbsage, saveFingerprint, createShareFromOpportunity,
     markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies, annotateKnownJobs, importExternalJobs,
-    parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan, reactivateWronglyDeactivated,
+    parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan, reactivateWronglyDeactivated, discardIrrelevantCareerOpps,
     saveDiscovery, parseDomainList, importDomainList,
     getCompaniesForJobScan, countCompaniesForJobScan, markJobScanned,
     importJobPostings, getOpportunity, setOpportunityDescription, setArbeitgeberInfo,
@@ -92,8 +92,21 @@ export async function scanUrlAction(prevState, formData) {
     if (!result.ok) return { error: result.error || 'Konnte nicht ausgewertet werden.' };
 
     const companyId = saveFingerprint(result, typ);
+    // Karriereseite bekannt → Stellen gleich mitholen (mit Relevanzfilter).
+    let jobs = null;
+    const karriere = getCompany(companyId)?.karriere_url || '';
+    if (karriere) {
+        try {
+            const res = await scrapeCareerJobs(karriere);
+            if (res.ok) {
+                const imp = importCareerJobs(companyId, res.jobs || []);
+                markJobScanned(companyId);
+                jobs = { found: (res.jobs || []).length, added: imp.added, irrelevant: imp.irrelevant };
+            }
+        } catch { /* Stellen-Import ist optional */ }
+    }
     revalidatePath('/dashboard/radar');
-    return { ok: true, companyId, plattform: result.snapshot.plattform, name: result.company.name };
+    return { ok: true, companyId, plattform: result.snapshot.plattform, name: result.company.name, karriere, jobs };
 }
 
 // ── Chancen ──────────────────────────────────────────────────────────────
@@ -369,6 +382,14 @@ export async function rescanBatchAction(prevState, formData) {
     return { ok: true, scanned: results.length, remaining: countCompaniesToRescan(mode), results };
 }
 
+// Aufräumen: vor dem Relevanzfilter importierte, unbearbeitete Karriereseiten-Chancen verwerfen.
+export async function discardIrrelevantCareerOppsAction() {
+    await requireAdmin();
+    const n = discardIrrelevantCareerOpps();
+    revalidatePath('/dashboard/radar');
+    return { ok: true, discarded: n };
+}
+
 // Reparatur: von der alten Re-Scan-Regel fälschlich deaktivierte Firmen reaktivieren.
 export async function reactivateWronglyDeactivatedAction() {
     await requireAdmin();
@@ -411,18 +432,21 @@ export async function jobScanBatchAction(prevState, formData) {
     const limit = Math.min(8, Math.max(1, Number(formData.get('limit')) || 5));
     const targets = getCompaniesForJobScan({ limit });
     const results = [];
-    let jobsAdded = 0;
+    let jobsAdded = 0; let jobsIrrelevant = 0;
     for (const t of targets) {
         let res = { ok: false, jobs: [] };
         try { res = await scrapeCareerJobs(t.karriere_url); } catch { /* egal */ }
-        let added = 0;
-        if (res.ok && res.jobs && res.jobs.length) { added = importCareerJobs(t.id, res.jobs).added; jobsAdded += added; }
+        let added = 0; let irrelevant = 0;
+        if (res.ok && res.jobs && res.jobs.length) {
+            const imp = importCareerJobs(t.id, res.jobs);
+            added = imp.added; irrelevant = imp.irrelevant; jobsAdded += added; jobsIrrelevant += irrelevant;
+        }
         markJobScanned(t.id);
-        results.push({ id: t.id, added, found: (res.jobs && res.jobs.length) || 0, widget: res.widget || '' });
+        results.push({ id: t.id, added, irrelevant, found: (res.jobs && res.jobs.length) || 0, widget: res.widget || '' });
         await new Promise((r) => setTimeout(r, 400));
     }
     revalidatePath('/dashboard/radar');
-    return { ok: true, scanned: results.length, jobsAdded, remaining: countCompaniesForJobScan(), results };
+    return { ok: true, scanned: results.length, jobsAdded, jobsIrrelevant, remaining: countCompaniesForJobScan(), results };
 }
 
 // Phase 3A: Stellen von der Karriereseite der Firma ziehen und als Chancen anlegen.
@@ -434,9 +458,10 @@ export async function scrapeCareerJobsAction(prevState, formData) {
     if (!company.karriere_url) return { error: 'Keine Karriere-URL hinterlegt — erst scannen oder in „Bearbeiten" setzen.' };
     const res = await scrapeCareerJobs(company.karriere_url);
     if (!res.ok) return { error: res.error };
-    const { added, skipped, reactivated } = importCareerJobs(companyId, res.jobs);
+    const filter = formData.get('alle') !== '1'; // „alle übernehmen“ = Relevanzfilter aus
+    const { added, skipped, reactivated, irrelevant, ausgefiltert } = importCareerJobs(companyId, res.jobs, { filter });
     revalidatePath(`/dashboard/radar/${companyId}`);
-    return { ok: true, found: res.jobs.length, added, skipped, reactivated, source: res.source, widget: res.widget };
+    return { ok: true, found: res.jobs.length, added, skipped, reactivated, irrelevant, ausgefiltert, source: res.source, widget: res.widget };
 }
 
 // One-Click: Chance → vorbefüllte Freigabe (Anschreiben + Token-Link) und direkt
