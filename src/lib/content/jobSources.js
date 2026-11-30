@@ -102,7 +102,7 @@ export function wordMatcher(word) {
     return new RegExp(`(?<![\\p{L}\\p{N}])${w}`, 'iu');
 }
 
-async function searchJobsDb({ q, limit, devOnly = true, more = false }) {
+async function searchJobsDb({ q, limit, devOnly = true, more = false, offset = 0 }) {
     const key = (process.env.JOBSDB_API_KEY || '').trim();
     const base = (process.env.JOBSDB_API_BASE || '').trim().replace(/\/+$/, '');
     if (!key) throw new SourceError('JOBSDB_API_KEY fehlt in der Server-Konfiguration.');
@@ -111,7 +111,7 @@ async function searchJobsDb({ q, limit, devOnly = true, more = false }) {
     if (pool.base !== base || Date.now() - pool.at > JOBSDB_TTL_MS) Object.assign(pool, { base, jobs: [], cursor: '', done: false, at: Date.now() });
 
     // Nachladen nur beim ersten Abruf oder auf ausdrücklichen Wunsch („weitere Seiten“).
-    const maxPages = !pool.jobs.length || more ? Math.max(1, Math.min(20, Number(process.env.JOBSDB_PAGES_PER_RUN) || 4)) : 0;
+    const maxPages = !pool.jobs.length || (more && !offset) ? Math.max(1, Math.min(20, Number(process.env.JOBSDB_PAGES_PER_RUN) || 4)) : 0;
     let loaded = 0;
     for (let i = 0; i < maxPages && !pool.done; i += 1) {
         const url = `${base}/jobs?limit=${JOBSDB_PAGE}${pool.cursor ? `&cursor=${encodeURIComponent(pool.cursor)}` : ''}`;
@@ -130,7 +130,8 @@ async function searchJobsDb({ q, limit, devOnly = true, more = false }) {
         .filter((j) => j.active && (!devOnly || isDevTitle(j.title)))
         .filter((j) => { const text = `${j.title} ${j.company} ${j.description}`; return matchers.every((m) => m.test(text)); })
         .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
-    return Object.assign(hits.slice(0, limit), { meta: { pool: pool.jobs.length, loaded, done: pool.done, matches: hits.length } });
+    // offset > 0 = „Weitere Treffer anzeigen“: nur blättern, nichts nachladen.
+    return Object.assign(hits.slice(offset, offset + limit), { meta: { offset, pool: pool.jobs.length, loaded, done: pool.done, matches: hits.length } });
 }
 
 // ─── Nomado24 ──────────────────────────────────────────────────────────────
@@ -195,13 +196,13 @@ async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30 }) {
 
 const SEARCH = { jobsdb: searchJobsDb, nomado: searchNomado, theirstack: searchTheirStack };
 
-export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true, more = false } = {}) {
+export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true, more = false, offset = 0 } = {}) {
     const fn = SEARCH[source];
     if (!fn) return { ok: false, error: 'Unbekannte Quelle.' };
     const query = str(q).slice(0, 100);
     if (!query) return { ok: false, error: 'Bitte einen Suchbegriff angeben.' };
     try {
-        const all = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)), devOnly: !!devOnly, more: !!more });
+        const all = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)), devOnly: !!devOnly, more: !!more, offset: Math.max(0, Number(offset) || 0) });
         const jobs = devOnly ? all.filter((j) => isDevTitle(j.title)) : all;
         return { ok: true, jobs, filtered: all.length - jobs.length, meta: all.meta || null };
     } catch (e) {
