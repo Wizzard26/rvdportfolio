@@ -16,6 +16,7 @@ import RadarOppDupHint from '@/components/analytics/RadarOppDupHint';
 
 export const dynamic = 'force-dynamic';
 
+const EXT_QUELLE = { jobsdb: 'jobs-database.de', nomado: 'Nomado24', theirstack: 'TheirStack' };
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const TYP_LABEL = { inhouse_shop: 'Inhouse-Shop', agentur: 'Agentur', hersteller: 'Hersteller', dienstleister: 'Dienstleister', unbekannt: 'unbekannt' };
 const OPP_TYP = [['job_inhouse', 'Festanstellung – Stelle'], ['job_agentur', 'Festanstellung – Agenturstelle'], ['initiativ', 'Initiativbewerbung'], ['freelance', 'Freelance (Akquise)']];
@@ -277,7 +278,7 @@ export default async function RadarCompanyDetail({ params }) {
                                                 </span>
                                             )}
                                             <div className="an-muted" style={{ fontSize: '0.82em' }}>
-                                                gefunden {dedate(o.gefunden_am || o.created_at) || '—'}
+                                                gefunden {dedate(o.gefunden_am || o.created_at) || '—'}{EXT_QUELLE[o.quelle] ? ` über ${EXT_QUELLE[o.quelle]}` : ''}
                                                 {o.veroeffentlicht_am ? ` · veröffentlicht ${o.veroeffentlicht_am.slice(0, 10)}` : ''}
                                                 {o.check_at ? ` · geprüft ${dedate(o.check_at)}${o.check_info ? `: ${o.check_info}` : ''}` : ''}
                                             </div>

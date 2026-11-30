@@ -1,0 +1,145 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import Link from 'next/link';
+import { FiDownload, FiExternalLink, FiSearch } from 'react-icons/fi';
+import { probeJobSourceAction, importExternalJobsAction } from '@/lib/content/radarActions';
+
+// Stellen aus weiteren Quellen abfragen, sehen was neu ist, und angehakte Stellen
+// ins Radar übernehmen (Firma + Chance, mit Dubletten-Schutz).
+const KNOWN = {
+    stelle: { label: 'Stelle bekannt', cls: 'an-badge--warn' },
+    firma: { label: 'Firma bekannt', cls: '' },
+    '': { label: 'neu', cls: 'an-badge--ok' },
+};
+
+export default function RadarSourceProbe({ sources = [] }) {
+    const firstReady = sources.find((s) => s.ready)?.id || sources[0]?.id || '';
+    const [source, setSource] = useState(firstReady);
+    const [q, setQ] = useState('Shopware');
+    const [limit, setLimit] = useState(25);
+    const [devOnly, setDevOnly] = useState(true);
+    const [res, setRes] = useState(null);
+    const [showRaw, setShowRaw] = useState(false);
+    const [picked, setPicked] = useState({}); // Index → angehakt
+    const [done, setDone] = useState({}); // Index → Ergebnis der Übernahme
+    const [importMsg, setImportMsg] = useState(null);
+    const [importing, startImport] = useTransition();
+    const [pending, start] = useTransition();
+    const current = sources.find((s) => s.id === source);
+
+    const run = (e) => {
+        e.preventDefault();
+        setImportMsg(null);
+        setDone({});
+        start(async () => {
+            const r = await probeJobSourceAction({ source, q, limit, devOnly });
+            setRes(r);
+            // Vorauswahl: alles, was nicht schon als Stelle im Radar steht.
+            setPicked(r?.ok ? Object.fromEntries(r.jobs.map((j, i) => [i, j.known !== 'stelle'])) : {});
+        });
+    };
+
+    const pickedIdx = res?.ok ? res.jobs.map((_, i) => i).filter((i) => picked[i] && !done[i]) : [];
+    const runImport = () => {
+        if (!pickedIdx.length) return;
+        startImport(async () => {
+            const jobs = pickedIdx.map((i) => {
+                const { origin, ...j } = res.jobs[i];
+                return { ...j, ref: String(i) };
+            });
+            const r = await importExternalJobsAction({ source, jobs });
+            if (!r?.ok) { setImportMsg({ ok: false, text: 'Übernahme fehlgeschlagen.' }); return; }
+            setDone((d) => ({ ...d, ...Object.fromEntries(r.items.map((it) => [Number(it.ref), it])) }));
+            setImportMsg({
+                ok: true,
+                text: `${r.newOpps} ${r.newOpps === 1 ? 'Stelle' : 'Stellen'} übernommen · ${r.newCompanies} ${r.newCompanies === 1 ? 'neue Firma' : 'neue Firmen'}${r.known ? ` · ${r.known} schon im Radar (Link ergänzt)` : ''}${r.reactivated ? ` · ${r.reactivated} reaktiviert` : ''}${r.archived ? ` · ${r.archived} bei archivierter Firma übersprungen` : ''}.`,
+            });
+        });
+    };
+
+    return (
+        <div>
+            <form onSubmit={run} className="an-form" style={{ gap: 12 }}>
+                <div className="an-field-row">
+                    <label className="an-field"><span>Quelle</span>
+                        <select value={source} onChange={(e) => { setSource(e.target.value); setRes(null); if (e.target.value === 'theirstack') setLimit(10); }}>
+                            {sources.map((s) => <option key={s.id} value={s.id}>{s.label}{s.ready ? '' : ' (Schlüssel fehlt)'}</option>)}
+                        </select></label>
+                    <label className="an-field"><span>Suchbegriff</span>
+                        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Shopware" /></label>
+                </div>
+                <div className="an-field-row" style={{ alignItems: 'end' }}>
+                    <label className="an-field"><span>Max. Ergebnisse {source === 'theirstack' && <span className="an-muted">(= verbrauchte Credits)</span>}</span>
+                        <input type="number" min="1" max={source === 'theirstack' ? 25 : 100} value={limit} onChange={(e) => setLimit(e.target.value)} className="an-days-input" /></label>
+                    <div className="an-form-actions" style={{ marginTop: 0 }}>
+                        <button type="submit" className="an-btn-primary" disabled={pending || !current?.ready}>
+                            <FiSearch aria-hidden="true" /> {pending ? 'Frage ab …' : 'Stellen abfragen'}
+                        </button>
+                    </div>
+                </div>
+                <label className="an-check">
+                    <input type="checkbox" checked={devOnly} onChange={(e) => setDevOnly(e.target.checked)} />
+                    <span>Nur Entwickler-Stellen <span className="an-muted">— Titel mit Entwickler/Developer/Engineer …{source === 'theirstack' ? ' (filtert schon in der Abfrage, spart Credits)' : ' (nachträglich gefiltert)'}</span></span>
+                </label>
+                {current && <p className="an-sf-note" style={{ margin: 0 }}>{current.note}{!current.ready && ` – bitte ${current.keyEnv} in der Server-Konfiguration eintragen.`}</p>}
+            </form>
+
+            {!res && <p className="an-sf-note" style={{ marginTop: 12 }}>Nach der Abfrage erscheinen die Stellen mit Haken – über „… ausgewählte ins Radar übernehmen“ legst du sie als Firma + Chance an.</p>}
+            {res && !res.ok && <p className="an-form-error" role="status" style={{ marginTop: 12 }}>{res.error}</p>}
+            {res?.ok && (
+                <div style={{ marginTop: 16 }}>
+                    <p className="an-card-note" role="status">
+                        <strong>{res.stats.total}</strong> Stellen{res.stats.filtered ? ` (${res.stats.filtered} Nicht-Entwickler ausgeblendet)` : ''} · {res.stats.de} in Deutschland/ohne Land ·{' '}
+                        <strong>{res.stats.neu} neu</strong> · {res.stats.firma} bei bekannter Firma · {res.stats.stelle} schon im Radar ·{' '}
+                        {res.stats.mitDomain} mit Firmen-Domain · {res.stats.mitBeschreibung} mit Beschreibung
+                        {source === 'nomado' && <><br />Daten: <a href="https://www.nomado24.de" target="_blank" rel="noopener noreferrer">Nomado24</a></>}
+                    </p>
+                    <div className="an-form-actions" style={{ margin: '8px 0', flexWrap: 'wrap' }}>
+                        <button type="button" className="an-btn-primary an-btn-small" onClick={runImport} disabled={importing || !pickedIdx.length}>
+                            <FiDownload aria-hidden="true" /> {importing ? 'Übernehme …' : `${pickedIdx.length} ausgewählte ins Radar übernehmen`}
+                        </button>
+                        {importMsg && <span className={importMsg.ok ? 'an-muted' : 'an-form-error'} role="status">{importMsg.text}</span>}
+                    </div>
+                    <label className="an-check" style={{ margin: '8px 0' }}>
+                        <input type="checkbox" checked={showRaw} onChange={(e) => setShowRaw(e.target.checked)} />
+                        <span>Rohdaten der ersten Stelle zeigen (welche Felder liefert die Quelle?)</span>
+                    </label>
+                    {showRaw && res.jobs[0] && (
+                        <pre style={{ maxHeight: 320, overflow: 'auto', fontSize: 12, background: '#f5f8f9', padding: 10, borderRadius: 8 }}>{JSON.stringify(res.jobs[0].origin, null, 2)}</pre>
+                    )}
+                    <div className="an-table-wrap">
+                        <table className="an-table">
+                            <thead><tr><th><input type="checkbox" aria-label="Alle auswählen" checked={res.jobs.length > 0 && res.jobs.every((_, i) => picked[i] || done[i])} onChange={(e) => setPicked(Object.fromEntries(res.jobs.map((_, i) => [i, e.target.checked])))} /></th><th>Status</th><th>Stelle</th><th>Firma</th><th>Ort / Modell</th><th>Quelle</th><th>Datum</th></tr></thead>
+                            <tbody>
+                                {res.jobs.map((j, i) => (
+                                    <tr key={`${j.id}-${i}`}>
+                                        <td><input type="checkbox" checked={!!picked[i] && !done[i]} disabled={!!done[i]} aria-label={`${j.title} übernehmen`} onChange={(e) => setPicked((p) => ({ ...p, [i]: e.target.checked }))} /></td>
+                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                            {done[i] ? (
+                                                <span className={`an-badge ${done[i].result === 'übernommen' ? 'an-badge--ok' : ''}`}>{done[i].result}</span>
+                                            ) : <span className={`an-badge ${KNOWN[j.known].cls}`}>{KNOWN[j.known].label}</span>}
+                                            {(done[i]?.companyId || j.companyId) ? <div style={{ fontSize: '0.82em' }}><Link href={`/dashboard/radar/${done[i]?.companyId || j.companyId}`}>im Radar</Link></div> : null}
+                                        </td>
+                                        <td style={{ maxWidth: 320 }}>
+                                            {j.url ? <a href={j.url} target="_blank" rel="noopener noreferrer"><strong>{j.title}</strong> <FiExternalLink aria-hidden="true" /></a> : <strong>{j.title}</strong>}
+                                            {j.salary && <div className="an-muted" style={{ fontSize: '0.82em' }}>{j.salary}</div>}
+                                            {j.technologies?.length > 0 && <div className="an-muted" style={{ fontSize: '0.82em' }}>{j.technologies.join(', ')}</div>}
+                                        </td>
+                                        <td>
+                                            {j.company || '—'}
+                                            {j.companyDomain && <div className="an-muted" style={{ fontSize: '0.82em' }}>{j.companyDomain}</div>}
+                                        </td>
+                                        <td className="an-muted">{[j.city, j.country].filter(Boolean).join(', ') || '—'}{j.remote ? ` · ${j.remote}` : ''}</td>
+                                        <td className="an-muted">{j.ats || '—'}</td>
+                                        <td className="an-muted" style={{ whiteSpace: 'nowrap' }}>{j.postedAt || '—'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
