@@ -19,6 +19,7 @@ export default function RadarSourceProbe({ sources = [] }) {
     const [q, setQ] = useState('Shopware');
     const [limit, setLimit] = useState(25);
     const [devOnly, setDevOnly] = useState(true);
+    const [more, setMore] = useState(false);
     const [res, setRes] = useState(null);
     const [showRaw, setShowRaw] = useState(false);
     const [picked, setPicked] = useState({}); // Index → angehakt
@@ -33,8 +34,9 @@ export default function RadarSourceProbe({ sources = [] }) {
         setImportMsg(null);
         setDone({});
         start(async () => {
-            const r = await probeJobSourceAction({ source, q, limit, devOnly });
+            const r = await probeJobSourceAction({ source, q, limit, devOnly, more });
             setRes(r);
+            setMore(false);
             // Vorauswahl: alles, was nicht schon als Stelle im Radar steht.
             setPicked(r?.ok ? Object.fromEntries(r.jobs.map((j, i) => [i, j.known !== 'stelle'])) : {});
         });
@@ -82,6 +84,12 @@ export default function RadarSourceProbe({ sources = [] }) {
                     <input type="checkbox" checked={devOnly} onChange={(e) => setDevOnly(e.target.checked)} />
                     <span>Nur Entwickler-Stellen <span className="an-muted">— Titel mit Entwickler/Developer/Engineer …{source === 'theirstack' ? ' (filtert schon in der Abfrage, spart Credits)' : ' (nachträglich gefiltert)'}</span></span>
                 </label>
+                {source === 'jobsdb' && (
+                    <label className="an-check">
+                        <input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} disabled={res?.meta?.done} />
+                        <span>Weitere Seiten aus dem Export nachladen <span className="an-muted">— verbraucht Kontingent (je Abfrage bis zu 2.000 Stellen); sonst wird nur im Zwischenspeicher gesucht</span></span>
+                    </label>
+                )}
                 {current && <p className="an-sf-note" style={{ margin: 0 }}>{current.note}{!current.ready && ` – bitte ${current.keyEnv} in der Server-Konfiguration eintragen.`}</p>}
             </form>
 
@@ -93,6 +101,7 @@ export default function RadarSourceProbe({ sources = [] }) {
                         <strong>{res.stats.total}</strong> Stellen{res.stats.filtered ? ` (${res.stats.filtered} Nicht-Entwickler ausgeblendet)` : ''} · {res.stats.de} in Deutschland/ohne Land ·{' '}
                         <strong>{res.stats.neu} neu</strong> · {res.stats.firma} bei bekannter Firma · {res.stats.stelle} schon im Radar ·{' '}
                         {res.stats.mitDomain} mit Firmen-Domain · {res.stats.mitBeschreibung} mit Beschreibung
+                        {res.meta && <><br />Export: {res.meta.pool.toLocaleString('de-DE')} Stellen zwischengespeichert{res.meta.loaded ? ` (${res.meta.loaded.toLocaleString('de-DE')} gerade nachgeladen)` : ''} · {res.meta.matches} Treffer · {res.meta.done ? 'Export vollständig geladen' : 'weitere Seiten per Haken nachladbar'}</>}
                         {source === 'nomado' && <><br />Daten: <a href="https://www.nomado24.de" target="_blank" rel="noopener noreferrer">Nomado24</a></>}
                     </p>
                     <div className="an-form-actions" style={{ margin: '8px 0', flexWrap: 'wrap' }}>

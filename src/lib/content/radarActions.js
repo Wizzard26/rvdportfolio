@@ -172,9 +172,9 @@ export async function mergeCompaniesAction(formData) {
 
 // Testseite „Weitere Quellen“: eine Quelle abfragen und markieren, was schon im
 // Radar steht. Liest nur — legt nichts an.
-export async function probeJobSourceAction({ source = '', q = '', limit = 25, devOnly = true } = {}) {
+export async function probeJobSourceAction({ source = '', q = '', limit = 25, devOnly = true, more = false } = {}) {
     await requireAdmin();
-    const res = await searchJobSource(String(source), { q, limit, devOnly });
+    const res = await searchJobSource(String(source), { q, limit, devOnly, more });
     if (!res.ok) return res;
     const marks = annotateKnownJobs(res.jobs);
     const jobs = res.jobs.map((j, i) => ({ ...j, ...marks[i] }));
@@ -189,6 +189,7 @@ export async function probeJobSourceAction({ source = '', q = '', limit = 25, de
             mitDomain: jobs.filter((j) => j.companyDomain).length,
             mitBeschreibung: jobs.filter((j) => j.description).length,
         },
+        meta: res.meta,
     };
 }
 

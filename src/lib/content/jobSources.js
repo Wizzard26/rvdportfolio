@@ -2,7 +2,7 @@
 // die Stellen aus Karriereseiten/Bewerbermanagement-Systemen bündeln. Kein Scraping.
 // Nur serverseitig nutzen — Schlüssel stehen in der Umgebung.
 //
-//  - jobs-database.de  (JOBSDB_API_KEY, Free: 10.000 Jobs/Woche; Links unverändert lassen)
+//  - jobs-database.de  (JOBSDB_API_KEY + JOBSDB_API_BASE, Free: 10.000 Jobs/Woche; Links unverändert lassen)
 //  - Nomado24          (ohne Schlüssel, Remote/Hybrid; Quellenangabe mit Link Pflicht)
 //  - TheirStack        (THEIRSTACK_API_KEY, Free: 350 Credits/Monat, 1 Credit je Stelle)
 //
@@ -20,7 +20,7 @@ const NON_DEV_RE = /\b(sales|vertrieb|customer success|marketing|recruit|account
 export const isDevTitle = (t) => DEV_TITLE_RE.test(t || '') && !NON_DEV_RE.test(t || '');
 
 export const JOB_SOURCES = {
-    jobsdb: { label: 'jobs-database.de', keyEnv: 'JOBSDB_API_KEY', note: 'Karriereseiten von ~164 Bewerbermanagement-Systemen. Free-Key: 10.000 Stellen/Woche.' },
+    jobsdb: { label: 'jobs-database.de', keyEnv: 'JOBSDB_API_KEY', note: 'Export aller DE-Stellen aus Karriereseiten (alle Berufe, keine Suche) → wird seitenweise geladen, 24 h zwischengespeichert und hier gefiltert. Free: 10.000 Stellen/Woche.' },
     nomado: { label: 'Nomado24', keyEnv: '', note: 'Remote-/Hybrid-Stellen (DE/EU), ohne Schlüssel. Keine Original-Links – Anzeige auf nomado24.de.' },
     theirstack: { label: 'TheirStack', keyEnv: 'THEIRSTACK_API_KEY', note: 'Mit Beschreibung, Firmen-Domain und Tech-Stack. Free: 350 Credits/Monat – jede gelieferte Stelle kostet 1 Credit.' },
 };
@@ -56,7 +56,7 @@ const str = (v) => (v == null ? '' : String(v)).trim();
 const first = (...vals) => vals.map(str).find(Boolean) || '';
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 // ATS-/Portal-Hosts liefern keine Firmen-Domain.
-const NOT_COMPANY_HOST = /(personio|softgarden|greenhouse|lever|workable|recruitee|ashbyhq|teamtailor|smartrecruiters|join\.com|jobs-database|nomado24|indeed|stepstone|linkedin|xing|arbeitsagentur|myworkdayjobs|successfactors|bamboohr|jobvite|onlyfy|rexx|dvinci|kununu)/i;
+const NOT_COMPANY_HOST = /(breezy|oraclecloud|workday|taleo|icims|avature|eightfold|pinpointhq|comeet|jobylon|factorial|concludis|umantis|haufe|hrworks|personio|softgarden|greenhouse|lever|workable|recruitee|ashbyhq|teamtailor|smartrecruiters|join\.com|jobs-database|nomado24|indeed|stepstone|linkedin|xing|arbeitsagentur|myworkdayjobs|successfactors|bamboohr|jobvite|onlyfy|rexx|dvinci|kununu)/i;
 
 function salaryText(min, max, currency, period) {
     if (!min && !max) return '';
@@ -65,34 +65,62 @@ function salaryText(min, max, currency, period) {
 }
 
 // ─── jobs-database.de ──────────────────────────────────────────────────────
-// GET <JOBSDB_API_BASE>/search?q=… (X-API-Key). Base-URL kommt mit dem Zugang
-// (Standard: https://api.jobs-database.de/v1). Feldnamen sind nur teilweise
-// dokumentiert → tolerant lesen; Rohdaten bleiben unter origin sichtbar.
-async function searchJobsDb({ q, limit }) {
+// Zugang = persönlicher Export aller DE-Stellen (alle Berufe), keine Suche:
+// GET <JOBSDB_API_BASE>/jobs?limit=500&cursor=… (X-API-Key) → { jobs, next_cursor }.
+// Jede gelieferte Stelle zählt aufs Wochenkontingent (Free: 10.000) → geladene
+// Seiten 24 h im Server-Speicher sammeln, nur beim ersten Abruf oder auf Wunsch
+// höchstens JOBSDB_PAGES_PER_RUN Seiten nachladen und erst hier nach Suchbegriff filtern.
+const JOBSDB_PAGE = 500;
+const JOBSDB_TTL_MS = 24 * 60 * 60 * 1000;
+const jobsDbPool = () => (globalThis.__jobsDbPool ||= { base: '', jobs: [], cursor: '', done: false, at: 0 });
+
+function mapJobsDb(j) {
+    const link = str(j.job_url);
+    return {
+        source: 'jobsdb', id: str(j.id),
+        title: str(j.title),
+        company: str(j.company_name),
+        companyDomain: NOT_COMPANY_HOST.test(link) ? '' : hostOf(link),
+        url: link,
+        city: str(j.city), region: first(j.bundesland, j.state), country: str(j.country_iso2),
+        remote: str(j.workplace_type) === 'onsite' ? '' : str(j.workplace_type),
+        salary: str(j.salary_text) || salaryText(j.salary_min, j.salary_max, j.salary_currency, j.salary_period),
+        postedAt: first(j.date_posted, j.first_seen_date).slice(0, 10),
+        ats: hostOf(link),
+        description: str(j.description).slice(0, 4000),
+        active: j.is_active !== false,
+        origin: { ...j, description: j.description ? `${str(j.description).slice(0, 300)} …` : '' },
+    };
+}
+
+async function searchJobsDb({ q, limit, devOnly = true, more = false }) {
     const key = (process.env.JOBSDB_API_KEY || '').trim();
+    const base = (process.env.JOBSDB_API_BASE || '').trim().replace(/\/+$/, '');
     if (!key) throw new SourceError('JOBSDB_API_KEY fehlt in der Server-Konfiguration.');
-    const base = ((process.env.JOBSDB_API_BASE || '').trim() || 'https://api.jobs-database.de/v1').replace(/\/+$/, '');
-    const url = `${base}/search?q=${encodeURIComponent(q)}&limit=${limit}`;
-    const body = await getJson(url, { headers: { 'X-API-Key': key, Accept: 'application/json' } });
-    const list = Array.isArray(body) ? body : (body?.data || body?.jobs || body?.results || body?.items || []);
-    return list.map((j) => {
-        const loc = j.location || {};
-        const link = first(j.url, j.apply_url, j.link);
-        return {
-            source: 'jobsdb', id: str(j.id),
-            title: first(j.title, j.name),
-            company: first(j.organization?.name, j.organization, j.company?.name, j.company),
-            companyDomain: first(j.organization?.domain, j.company_domain, j.domain) || (NOT_COMPANY_HOST.test(link) ? '' : hostOf(link)),
-            url: link,
-            city: first(j.city, loc.city), region: first(j.region, loc.region), country: first(j.country, j.country_code, loc.country, loc.country_code),
-            remote: first(j.work_model, j.remote, j.workplace_type),
-            salary: first(j.salary, j.salary_text) || salaryText(j.salary_min, j.salary_max, j.salary_currency, j.salary_period),
-            postedAt: first(j.posted_at, j.date_posted, j.published_at, j.created_at).slice(0, 10),
-            ats: first(j.ats, j.source, j.source_system),
-            description: '',
-            origin: j,
-        };
-    });
+    if (!base) throw new SourceError('JOBSDB_API_BASE (Export-URL aus der Zugangs-Mail) fehlt in der Server-Konfiguration.');
+    const pool = jobsDbPool();
+    if (pool.base !== base || Date.now() - pool.at > JOBSDB_TTL_MS) Object.assign(pool, { base, jobs: [], cursor: '', done: false, at: Date.now() });
+
+    // Nachladen nur beim ersten Abruf oder auf ausdrücklichen Wunsch („weitere Seiten“).
+    const maxPages = !pool.jobs.length || more ? Math.max(1, Math.min(20, Number(process.env.JOBSDB_PAGES_PER_RUN) || 4)) : 0;
+    let loaded = 0;
+    for (let i = 0; i < maxPages && !pool.done; i += 1) {
+        const url = `${base}/jobs?limit=${JOBSDB_PAGE}${pool.cursor ? `&cursor=${encodeURIComponent(pool.cursor)}` : ''}`;
+        const body = await getJson(url, { headers: { 'X-API-Key': key, Accept: 'application/json' } });
+        const list = Array.isArray(body?.jobs) ? body.jobs : [];
+        pool.jobs.push(...list.map(mapJobsDb));
+        loaded += list.length;
+        pool.cursor = str(body?.next_cursor);
+        pool.done = !pool.cursor || !list.length;
+    }
+
+    // Alle Suchwörter müssen vorkommen (Titel, Firma, Beschreibung); Entwickler-Filter
+    // vor dem Kürzen auf limit, sonst bleiben zu wenige Treffer übrig.
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = pool.jobs
+        .filter((j) => j.active && (!devOnly || isDevTitle(j.title)) && words.every((w) => `${j.title} ${j.company} ${j.description}`.toLowerCase().includes(w)))
+        .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+    return Object.assign(hits.slice(0, limit), { meta: { pool: pool.jobs.length, loaded, done: pool.done, matches: hits.length } });
 }
 
 // ─── Nomado24 ──────────────────────────────────────────────────────────────
@@ -157,15 +185,15 @@ async function searchTheirStack({ q, limit, devOnly = true, maxAgeDays = 30 }) {
 
 const SEARCH = { jobsdb: searchJobsDb, nomado: searchNomado, theirstack: searchTheirStack };
 
-export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true } = {}) {
+export async function searchJobSource(source, { q = 'Shopware', limit = 25, devOnly = true, more = false } = {}) {
     const fn = SEARCH[source];
     if (!fn) return { ok: false, error: 'Unbekannte Quelle.' };
     const query = str(q).slice(0, 100);
     if (!query) return { ok: false, error: 'Bitte einen Suchbegriff angeben.' };
     try {
-        const all = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)), devOnly: !!devOnly });
+        const all = await fn({ q: query, limit: Math.max(1, Math.min(100, Number(limit) || 25)), devOnly: !!devOnly, more: !!more });
         const jobs = devOnly ? all.filter((j) => isDevTitle(j.title)) : all;
-        return { ok: true, jobs, filtered: all.length - jobs.length };
+        return { ok: true, jobs, filtered: all.length - jobs.length, meta: all.meta || null };
     } catch (e) {
         return { ok: false, error: e instanceof SourceError ? e.message : 'Abfrage fehlgeschlagen.' };
     }
