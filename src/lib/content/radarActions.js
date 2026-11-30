@@ -8,7 +8,7 @@ import {
     createOpportunity, setOpportunityStatus, deleteOpportunity, rescoreOpportunity,
     addContact, deleteContact, addOutreachBlock, liftBlocksAfterAbsage, saveFingerprint, createShareFromOpportunity,
     markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies, annotateKnownJobs, importExternalJobs,
-    parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan,
+    parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan, reactivateWronglyDeactivated,
     saveDiscovery, parseDomainList, importDomainList,
     getCompaniesForJobScan, countCompaniesForJobScan, markJobScanned,
     importJobPostings, getOpportunity, setOpportunityDescription, setArbeitgeberInfo,
@@ -367,6 +367,14 @@ export async function rescanBatchAction(prevState, formData) {
     }
     revalidatePath('/dashboard/radar');
     return { ok: true, scanned: results.length, remaining: countCompaniesToRescan(mode), results };
+}
+
+// Reparatur: von der alten Re-Scan-Regel fälschlich deaktivierte Firmen reaktivieren.
+export async function reactivateWronglyDeactivatedAction() {
+    await requireAdmin();
+    const n = reactivateWronglyDeactivated();
+    revalidatePath('/dashboard/radar');
+    return { ok: true, reactivated: n };
 }
 
 // Bundesagentur-Jobsuche → Job-Chancen (Arbeitgeber + Ort). Offizielle API.

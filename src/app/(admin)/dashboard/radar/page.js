@@ -1,7 +1,7 @@
 import { requireAdminPage } from '@/lib/adminAuth';
 import Link from 'next/link';
 import { FiPlus, FiExternalLink, FiLock, FiTrash2, FiShield, FiUploadCloud, FiArchive, FiRotateCcw, FiCheckCircle, FiBookmark, FiGitMerge, FiSlash, FiEdit3, FiSearch } from 'react-icons/fi';
-import { getCompanies, getOpportunities, getContactsDueForDeletion, countCompaniesToRescan, countCompanies, countCompaniesForJobScan, countMerkliste, countDuplicateGroups, countSuspiciousCompanyNames, countCompaniesForStellenCheck, RADAR_SORTS, SEIT_FILTER } from '@/lib/content/radarStore';
+import { getCompanies, getOpportunities, getContactsDueForDeletion, countCompaniesToRescan, countWronglyDeactivated, countCompanies, countCompaniesForJobScan, countMerkliste, countDuplicateGroups, countSuspiciousCompanyNames, countCompaniesForStellenCheck, RADAR_SORTS, SEIT_FILTER } from '@/lib/content/radarStore';
 import { deleteCompanyAction, deleteContactAction, archiveCompanyAction, markBeworbenAction, verwerfenCompanyAction, toggleMerklisteAction } from '@/lib/content/radarActions';
 import RadarRowActions from '@/components/analytics/RadarRowActions';
 import { formatNumber } from '@/lib/analytics/format';
@@ -90,6 +90,7 @@ export default async function RadarPage({ searchParams }) {
     const opps = getOpportunities({});
     const dueContacts = getContactsDueForDeletion(14);
     const unscanned = countCompaniesToRescan('unscanned');
+    const wrongDeactivated = countWronglyDeactivated();
     const jobScanPending = countCompaniesForJobScan();
     const merkCount = countMerkliste();
     const dupGroups = countDuplicateGroups();
@@ -152,7 +153,7 @@ export default async function RadarPage({ searchParams }) {
 
                 <div style={{ marginTop: 18 }}>
                     <p className="an-card-note" style={{ margin: '0 0 8px' }}>Live-Re-Scan (gedrosselt, robots-konform):</p>
-                    <RadarBatchRescan pendingCount={unscanned} />
+                    <RadarBatchRescan pendingCount={unscanned} wrongCount={wrongDeactivated} />
                 </div>
                 <div style={{ marginTop: 18 }}>
                     <p className="an-card-note" style={{ margin: '0 0 8px' }}>
