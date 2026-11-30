@@ -1133,10 +1133,11 @@ export function saveFingerprint(result, typ) {
                 plz = CASE WHEN plz='' THEN @plz ELSE plz END,
                 ort = CASE WHEN ort='' THEN @ort ELSE ort END,
                 typ = @typ, inhouse_team = @inhouse_team,
-                karriere_url = CASE WHEN karriere_url='' THEN @karriere_url ELSE karriere_url END,
+                karriere_url = CASE WHEN karriere_url='' OR @karriere_explicit = 1 THEN @karriere_url ELSE karriere_url END,
                 linkedin_url = CASE WHEN linkedin_url='' THEN @linkedin_url ELSE linkedin_url END,
                 github_org = CASE WHEN github_org='' THEN @github_org ELSE github_org END,
                 updated_at=@now WHERE id=@id`).run({
+                karriere_explicit: r.company.karriere_explicit ? 1 : 0,
                 id: company.id, name: r.company.name || '', rechtsform: r.company.rechtsform || '',
                 handelsregister: r.company.handelsregister || '', ust_id: r.company.ust_id || '', geschaeftsfuehrer: r.company.geschaeftsfuehrer || '',
                 plz: r.company.plz || '', ort: r.company.ort || '', typ: companyType,

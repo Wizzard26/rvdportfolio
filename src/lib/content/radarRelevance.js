@@ -27,12 +27,13 @@ const NON_IT_TECH = /elektr|hardware|mechan|konstrukt|maschinenbau|fpga|\bcnc\b|
 const IT_WEAK = /(entwickler|engineer|architekt|architect)/i;
 const IT_CONTEXT = /\bit\b|it-|web|digital|online|platform|plattform|application|anwendung|system|daten|data|e-?commerce|shop|solution|test|quality|security|netzwerk|network|erp|crm|warenwirtschaft|schnittstell|api\b|integration/i;
 
-// Rollen, die auch bei IT-Bezug zu weit vom Profil weg sind.
+// Rollen, die auch bei IT-Bezug zu weit vom Profil weg sind (Ausbildung zuerst, damit
+// „Ausbildung … Büromanagement“ nicht als Management gemeldet wird).
 const ROLE_EXCLUDE = [
+    [/ausbildung|azubi|auszubild|praktik|werkstudent|studentisch|duales studium|duale[sr]? student|trainee|abschlussarbeit|thesis|minijob|aushilf/i, 'Ausbildung/Aushilfe'],
     [/manager\b|(?<!content[-\s]?)management|leiter|leitung|head of|director|direktor|\bcto\b|\bceo\b|geschäftsführ/i, 'Führung/Management'],
     [/support|helpdesk|help-desk|service-?\s?desk|first.?level|second.?level|hotline|kundendienst|kundenservice/i, 'Support'],
     [/\bsales\b|pre-?sales|vertriebs(mitarbeiter|ingenieur|innendienst|außendienst|beauftragt|berater|leiter)|vertrieb\b|verkauf\b|account manager|key account|business development|verkäufer/i, 'Vertrieb'],
-    [/ausbildung|azubi|auszubild|praktik|werkstudent|studentisch|duales studium|duale[sr]? student|trainee|abschlussarbeit|thesis|minijob|aushilf/i, 'Ausbildung/Aushilfe'],
 ];
 
 // Titel säubern: Pfeile, „Stellenausschreibung:“-Präfix.

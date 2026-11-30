@@ -92,8 +92,21 @@ export async function scanUrlAction(prevState, formData) {
     if (!result.ok) return { error: result.error || 'Konnte nicht ausgewertet werden.' };
 
     const companyId = saveFingerprint(result, typ);
+    // Karriereseite bekannt → Stellen gleich mitholen (mit Relevanzfilter).
+    let jobs = null;
+    const karriere = getCompany(companyId)?.karriere_url || '';
+    if (karriere) {
+        try {
+            const res = await scrapeCareerJobs(karriere);
+            if (res.ok) {
+                const imp = importCareerJobs(companyId, res.jobs || []);
+                markJobScanned(companyId);
+                jobs = { found: (res.jobs || []).length, added: imp.added, irrelevant: imp.irrelevant };
+            }
+        } catch { /* Stellen-Import ist optional */ }
+    }
     revalidatePath('/dashboard/radar');
-    return { ok: true, companyId, plattform: result.snapshot.plattform, name: result.company.name };
+    return { ok: true, companyId, plattform: result.snapshot.plattform, name: result.company.name, karriere, jobs };
 }
 
 // ── Chancen ──────────────────────────────────────────────────────────────
