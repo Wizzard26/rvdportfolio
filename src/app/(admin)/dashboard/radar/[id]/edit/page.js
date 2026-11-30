@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { FiArrowLeft } from 'react-icons/fi';
 import RadarCompanyForm from '@/components/analytics/RadarCompanyForm';
 import { updateCompanyAction } from '@/lib/content/radarActions';
-import { getCompany } from '@/lib/content/radarStore';
+import { getCompany, getLatestSnapshot } from '@/lib/content/radarStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +13,7 @@ export default async function EditRadarCompany({ params }) {
     const { id } = await params;
     const company = getCompany(Number(id));
     if (!company) notFound();
+    const scan = getLatestSnapshot(company.id, { raw: true });
     return (
         <div className="an-dashboard">
             <div className="an-head">
@@ -22,7 +23,7 @@ export default async function EditRadarCompany({ params }) {
                 </div>
             </div>
             <section className="an-card an-card-form">
-                <RadarCompanyForm action={updateCompanyAction} company={company} />
+                <RadarCompanyForm action={updateCompanyAction} company={company} scan={scan ? { plattform: scan.plattform, version: scan.version, confidence: scan.plattform_confidence } : null} />
             </section>
         </div>
     );
