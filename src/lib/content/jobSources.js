@@ -125,7 +125,7 @@ async function searchJobsDb({ q, limit, devOnly = true, more = false }) {
 
     // Alle Suchwörter müssen vorkommen (Titel, Firma, Beschreibung); Entwickler-Filter
     // vor dem Kürzen auf limit, sonst bleiben zu wenige Treffer übrig.
-    const matchers = words.map(wordMatcher);
+    const matchers = q.split(/\s+/).filter(Boolean).map(wordMatcher);
     const hits = pool.jobs
         .filter((j) => j.active && (!devOnly || isDevTitle(j.title)))
         .filter((j) => { const text = `${j.title} ${j.company} ${j.description}`; return matchers.every((m) => m.test(text)); })
@@ -205,6 +205,7 @@ export async function searchJobSource(source, { q = 'Shopware', limit = 25, devO
         const jobs = devOnly ? all.filter((j) => isDevTitle(j.title)) : all;
         return { ok: true, jobs, filtered: all.length - jobs.length, meta: all.meta || null };
     } catch (e) {
+        if (!(e instanceof SourceError)) console.error('[jobSources]', source, e);
         return { ok: false, error: e instanceof SourceError ? e.message : 'Abfrage fehlgeschlagen.' };
     }
 }
