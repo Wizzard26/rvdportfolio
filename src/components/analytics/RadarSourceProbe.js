@@ -87,7 +87,7 @@ export default function RadarSourceProbe({ sources = [] }) {
                 {source === 'jobsdb' && (
                     <label className="an-check">
                         <input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} disabled={res?.meta?.done} />
-                        <span>Weitere Seiten aus dem Export nachladen <span className="an-muted">— verbraucht Kontingent (je Abfrage bis zu 2.000 Stellen); sonst wird nur im Zwischenspeicher gesucht</span></span>
+                        <span>Weitere Seiten aus dem Export nachladen <span className="an-muted">— vergrößert den Vorrat, in dem gesucht wird (nicht die Anzeige); verbraucht Kontingent, je Abfrage bis zu 2.000 Stellen</span></span>
                     </label>
                 )}
                 {current && <p className="an-sf-note" style={{ margin: 0 }}>{current.note}{!current.ready && ` – bitte ${current.keyEnv} in der Server-Konfiguration eintragen.`}</p>}
@@ -101,7 +101,7 @@ export default function RadarSourceProbe({ sources = [] }) {
                         <strong>{res.stats.total}</strong> Stellen{res.stats.filtered ? ` (${res.stats.filtered} Nicht-Entwickler ausgeblendet)` : ''} · {res.stats.de} in Deutschland/ohne Land ·{' '}
                         <strong>{res.stats.neu} neu</strong> · {res.stats.firma} bei bekannter Firma · {res.stats.stelle} schon im Radar ·{' '}
                         {res.stats.mitDomain} mit Firmen-Domain · {res.stats.mitBeschreibung} mit Beschreibung
-                        {res.meta && <><br />Export: {res.meta.pool.toLocaleString('de-DE')} Stellen zwischengespeichert{res.meta.loaded ? ` (${res.meta.loaded.toLocaleString('de-DE')} gerade nachgeladen)` : ''} · {res.meta.matches} Treffer · {res.meta.done ? 'Export vollständig geladen' : 'weitere Seiten per Haken nachladbar'}</>}
+                        {res.meta && <><br /><strong>{res.meta.matches.toLocaleString('de-DE')} Treffer im Export</strong>{res.meta.matches > res.jobs.length ? ` – angezeigt werden die ${res.jobs.length} neuesten (Max. Ergebnisse erhöhen, bis 100)` : ''} · {res.meta.pool.toLocaleString('de-DE')} Stellen zwischengespeichert{res.meta.loaded ? ` (${res.meta.loaded.toLocaleString('de-DE')} gerade nachgeladen)` : ''} · {res.meta.done ? 'Export vollständig geladen' : 'weitere Seiten per Haken nachladbar'}</>}
                         {source === 'nomado' && <><br />Daten: <a href="https://www.nomado24.de" target="_blank" rel="noopener noreferrer">Nomado24</a></>}
                     </p>
                     <div className="an-form-actions" style={{ margin: '8px 0', flexWrap: 'wrap' }}>

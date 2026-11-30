@@ -93,6 +93,15 @@ function mapJobsDb(j) {
     };
 }
 
+// Suchwort → Muster am Wortanfang („IT“ soll nicht in „mit“/„Arbeit“ treffen).
+// Kurze Großschreib-Begriffe (IT, PHP, SAP) zählen nur als ganzes Wort in dieser Schreibung.
+const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function wordMatcher(word) {
+    const w = escapeRe(word);
+    if (word.length <= 4 && word === word.toUpperCase() && /[A-Z]/.test(word)) return new RegExp(`(?<![\\p{L}\\p{N}])${w}(?![\\p{L}\\p{N}])`, 'u');
+    return new RegExp(`(?<![\\p{L}\\p{N}])${w}`, 'iu');
+}
+
 async function searchJobsDb({ q, limit, devOnly = true, more = false }) {
     const key = (process.env.JOBSDB_API_KEY || '').trim();
     const base = (process.env.JOBSDB_API_BASE || '').trim().replace(/\/+$/, '');
@@ -116,9 +125,10 @@ async function searchJobsDb({ q, limit, devOnly = true, more = false }) {
 
     // Alle Suchwörter müssen vorkommen (Titel, Firma, Beschreibung); Entwickler-Filter
     // vor dem Kürzen auf limit, sonst bleiben zu wenige Treffer übrig.
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const matchers = words.map(wordMatcher);
     const hits = pool.jobs
-        .filter((j) => j.active && (!devOnly || isDevTitle(j.title)) && words.every((w) => `${j.title} ${j.company} ${j.description}`.toLowerCase().includes(w)))
+        .filter((j) => j.active && (!devOnly || isDevTitle(j.title)))
+        .filter((j) => { const text = `${j.title} ${j.company} ${j.description}`; return matchers.every((m) => m.test(text)); })
         .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
     return Object.assign(hits.slice(0, limit), { meta: { pool: pool.jobs.length, loaded, done: pool.done, matches: hits.length } });
 }
