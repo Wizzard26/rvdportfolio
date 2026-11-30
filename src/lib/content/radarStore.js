@@ -3,6 +3,7 @@ import { createShare } from './sharesStore';
 import { applyShareDefaults } from './shareDefaults';
 import { companyKey, sameCompany, sameTitle, urlKey, baRefFromUrl, findOpportunityGroups } from './radarDedupe';
 import { nameIssue, isSuspiciousName, cleanLegalName } from './radarNames';
+import { PLATTFORMEN, FRONTENDS, THEMES } from '@/lib/radarTech';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -18,6 +19,28 @@ const csv = (s) => (s || '').split(/[,\n]/).map((x) => x.trim()).filter(Boolean)
 function normalizeDomain(input) {
     return (input || '').toString().trim().toLowerCase()
         .replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+}
+
+// ─── Technikprofil (Scan + Handkorrektur) ─────────────────────────────────
+// Der Scan schreibt in radar_tech_snapshots; manuelle Werte an der Firma
+// (plattform_/frontend_/theme_manuell) schlagen den Scan und werden von Re-Scans
+// nie überschrieben.
+const SNAP_COL = (col) => `(SELECT ${col} FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1)`;
+const PLAT_SQL = `COALESCE(NULLIF(c.plattform_manuell, ''), ${SNAP_COL('plattform')})`;
+const VERSION_SQL = `CASE WHEN c.plattform_manuell != '' THEN c.version_manuell ELSE ${SNAP_COL('version')} END`;
+const EOL_SQL = `CASE WHEN c.plattform_manuell = 'shopware5' THEN 1 WHEN c.plattform_manuell != '' THEN 0 ELSE ${SNAP_COL('version_eol')} END`;
+
+// Snapshot mit Handkorrekturen überlagern (auch ohne Scan → Minimal-Objekt).
+function withPlatformOverride(c, snap) {
+    const plat = (c?.plattform_manuell || '').trim();
+    const fe = (c?.frontend_manuell || '').trim();
+    const theme = (c?.theme_manuell || '').trim();
+    if (!plat && !fe && !theme) return snap || null;
+    const out = { ...(snap || {}), scan: snap || null };
+    if (plat) Object.assign(out, { plattform: plat, version: (c.version_manuell || '').trim(), version_eol: plat === 'shopware5' ? 1 : 0, plattform_confidence: 1, manuell: true });
+    if (fe) Object.assign(out, { frontend: fe, frontend_manuell: true });
+    if (theme) Object.assign(out, { theme_typ: theme, theme_manuell: true });
+    return out;
 }
 
 // ─── Firmen ───────────────────────────────────────────────────────────────
@@ -44,6 +67,10 @@ function companyFields(d) {
         linkedin_url: (d.linkedin_url || '').trim(),
         github_org: (d.github_org || '').trim(),
         notiz: (d.notiz || '').trim(),
+        plattform_manuell: PLATTFORMEN.includes(d.plattform_manuell) ? d.plattform_manuell : '',
+        version_manuell: PLATTFORMEN.includes(d.plattform_manuell) ? (d.version_manuell || '').toString().trim().slice(0, 20) : '',
+        frontend_manuell: FRONTENDS.includes(d.frontend_manuell) ? d.frontend_manuell : '',
+        theme_manuell: THEMES.includes(d.theme_manuell) ? d.theme_manuell : '',
         aktiv: d.aktiv ? 1 : 0,
         now: Date.now(),
     };
@@ -56,7 +83,7 @@ function companyFields(d) {
 //    Plattform (Migrations-/Freelance-Aufhänger).
 // Ein Ziel kann für beides taugen. Nur Heuristik aus vorhandenen Signalen.
 const BEWERBUNG_SQL = "(c.inhouse_team='ja' OR c.typ='agentur' OR c.karriere_url != '')";
-const AKQUISE_SQL = "((c.typ='inhouse_shop' AND c.inhouse_team != 'ja') OR (SELECT version_eol FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1)=1)";
+const AKQUISE_SQL = `((c.typ='inhouse_shop' AND c.inhouse_team != 'ja') OR ${EOL_SQL}=1)`;
 export function eignungOf(c) {
     const bewerbung = c.inhouse_team === 'ja' || c.typ === 'agentur' || !!(c.karriere_url && String(c.karriere_url).trim());
     const akquise = (c.typ === 'inhouse_shop' && c.inhouse_team !== 'ja') || Number(c.version_eol) === 1;
@@ -106,7 +133,7 @@ function radarCompanyWhere({ q = '', typ = '', status = 'aktiv', plattform = '',
     else if (status === 'offen') where.push("c.archiviert = 0 AND c.verworfen_grund = ''"); // nicht weggelegt
     // 'alle' = keine Status-Einschränkung
     if (plattform) {
-        where.push('(SELECT plattform FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1) = @plattform');
+        where.push(`${PLAT_SQL} = @plattform`);
         p.plattform = plattform;
     }
     if (eignung === 'bewerbung') where.push(BEWERBUNG_SQL);
@@ -143,9 +170,9 @@ export function getCompanies({ q = '', typ = '', pipeline = '', sort = 'prio', s
             (SELECT MAX(o.gefunden_am) FROM radar_opportunities o WHERE o.company_id = c.id) AS last_opp_at,
             (SELECT COUNT(*) FROM radar_opportunities o WHERE o.company_id = c.id AND o.check_status = 'offline') AS offline_count,
             (SELECT COUNT(*) FROM radar_opportunities o WHERE o.company_id = c.id AND o.status IN (${OFFEN_SQL})) AS open_count,
-            (SELECT plattform FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1) AS plattform,
-            (SELECT version FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1) AS version,
-            (SELECT version_eol FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1) AS version_eol,
+            ${PLAT_SQL} AS plattform,
+            ${VERSION_SQL} AS version,
+            ${EOL_SQL} AS version_eol,
             (SELECT MAX(gesperrt_bis) FROM radar_outreach_blocks b WHERE b.company_id = c.id
                 ${pipeline ? 'AND b.pipeline = @pipeline' : ''}) AS blocked_until
         FROM radar_companies c
@@ -196,21 +223,25 @@ export function createCompany(data) {
     return db.prepare(`
         INSERT INTO radar_companies (domain, name, rechtsform, handelsregister, ust_id, geschaeftsfuehrer,
             strasse, plz, ort, region, distanz_km, typ,
-            themengebiete, inhouse_team, karriere_url, linkedin_url, github_org, notiz, aktiv, created_at, updated_at)
+            themengebiete, inhouse_team, karriere_url, linkedin_url, github_org, notiz, plattform_manuell, version_manuell, frontend_manuell, theme_manuell, aktiv, created_at, updated_at)
         VALUES (@domain, @name, @rechtsform, @handelsregister, @ust_id, @geschaeftsfuehrer,
             @strasse, @plz, @ort, @region, @distanz_km, @typ,
-            @themengebiete, @inhouse_team, @karriere_url, @linkedin_url, @github_org, @notiz, @aktiv, @now, @now)
+            @themengebiete, @inhouse_team, @karriere_url, @linkedin_url, @github_org, @notiz, @plattform_manuell, @version_manuell, @frontend_manuell, @theme_manuell, @aktiv, @now, @now)
     `).run(f).lastInsertRowid;
 }
 
 export function updateCompany(id, data) {
     const f = companyFields(data);
-    getContentDb().prepare(`
+    const db = getContentDb();
+    db.prepare(`
         UPDATE radar_companies SET domain=@domain, name=@name, rechtsform=@rechtsform, strasse=@strasse,
             plz=@plz, ort=@ort, region=@region, distanz_km=@distanz_km, typ=@typ, themengebiete=@themengebiete,
             inhouse_team=@inhouse_team, karriere_url=@karriere_url, linkedin_url=@linkedin_url,
-            github_org=@github_org, notiz=@notiz, aktiv=@aktiv, updated_at=@now WHERE id=@id
+            github_org=@github_org, notiz=@notiz, plattform_manuell=@plattform_manuell,
+            version_manuell=@version_manuell, frontend_manuell=@frontend_manuell, theme_manuell=@theme_manuell,
+            aktiv=@aktiv, updated_at=@now WHERE id=@id
     `).run({ id: Number(id), ...f });
+    updateLeadScore(db, Number(id)); // Plattform fließt in die Prio ein
 }
 
 // Arbeitgeber-Recherche: manuell erfasste Felder (kununu-Fund + korrigierte
@@ -289,9 +320,9 @@ export function getMerkliste() {
         SELECT c.*,
             (SELECT COUNT(*) FROM radar_opportunities o WHERE o.company_id = c.id) AS opp_count,
             ${COUNT_COLS},
-            (SELECT plattform FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1) AS plattform,
-            (SELECT version FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1) AS version,
-            (SELECT version_eol FROM radar_tech_snapshots s WHERE s.company_id = c.id ORDER BY erhoben_am DESC, id DESC LIMIT 1) AS version_eol
+            ${PLAT_SQL} AS plattform,
+            ${VERSION_SQL} AS version,
+            ${EOL_SQL} AS version_eol
         FROM radar_companies c
         WHERE c.merk = 1
         ORDER BY c.merk_order ASC, c.id ASC
@@ -960,8 +991,12 @@ export function getCompanyByDomain(domain) {
     return getContentDb().prepare('SELECT * FROM radar_companies WHERE domain = ?').get(normalizeDomain(domain)) || null;
 }
 
-export function getLatestSnapshot(companyId) {
-    return getContentDb().prepare('SELECT * FROM radar_tech_snapshots WHERE company_id = ? ORDER BY erhoben_am DESC, id DESC LIMIT 1').get(Number(companyId)) || null;
+// Letzter Scan, mit Handkorrektur der Plattform überlagert ({ raw: true } = nur Scan).
+export function getLatestSnapshot(companyId, { raw = false } = {}) {
+    const db = getContentDb();
+    const snap = db.prepare('SELECT * FROM radar_tech_snapshots WHERE company_id = ? ORDER BY erhoben_am DESC, id DESC LIMIT 1').get(Number(companyId)) || null;
+    if (raw) return snap;
+    return withPlatformOverride(db.prepare('SELECT plattform_manuell, version_manuell, frontend_manuell, theme_manuell FROM radar_companies WHERE id = ?').get(Number(companyId)), snap);
 }
 
 export function getFindings(companyId) {
@@ -1153,7 +1188,7 @@ function updateLeadScore(db, companyId) {
     if (!c) return;
     const snap = db.prepare('SELECT * FROM radar_tech_snapshots WHERE company_id = ? ORDER BY erhoben_am DESC, id DESC LIMIT 1').get(companyId);
     const contactCount = db.prepare('SELECT COUNT(*) n FROM radar_contacts WHERE company_id = ?').get(companyId).n;
-    let { score, grund } = scoreCompanyLead(c, snap, contactCount > 0);
+    let { score, grund } = scoreCompanyLead(c, withPlatformOverride(c, snap), contactCount > 0);
     if (!c.aktiv || (c.verworfen_grund || '').trim()) { score = 0; grund = c.verworfen_grund || 'inaktiv'; }
     db.prepare('UPDATE radar_companies SET prio_score = ?, prio_grund = ? WHERE id = ?').run(score, grund, companyId);
 }

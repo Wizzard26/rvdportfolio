@@ -30,7 +30,7 @@ const TYP_LABEL = {
     dienstleister: 'Dienstleister', unbekannt: 'unbekannt',
 };
 const PLAT_LABEL = {
-    shopware6: 'Shopware 6', shopware5: 'Shopware 5', shopify: 'Shopify',
+    shopware6: 'Shopware 6', shopware5: 'Shopware 5', shopware: 'Shopware', shopify: 'Shopify',
     woocommerce: 'WooCommerce', magento: 'Magento', oxid: 'Oxid', custom: 'Custom', unbekannt: '—',
 };
 const QUELLE_LABEL = {

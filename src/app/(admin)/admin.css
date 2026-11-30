@@ -812,3 +812,6 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
 .an-cl-warnings ul { margin: 6px 0 0; padding-left: 20px; }
 .an-cl-warnings strong { display: inline-flex; align-items: center; gap: 6px; }
 .an-name-input { width: 100%; font: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--adm-border); border-radius: 6px; }
+/* Radar: Technikprofil-Handkorrektur im Firmenformular */
+.an-fieldset { border: 1px solid var(--adm-border); border-radius: 10px; padding: 10px 14px 4px; margin: 0; display: grid; gap: 12px; }
+.an-fieldset legend { padding: 0 6px; font-weight: 600; font-size: 0.92rem; }
