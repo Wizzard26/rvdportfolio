@@ -46,23 +46,41 @@ export default function RadarSourceProbe({ sources = [] }) {
         });
     };
 
-    // Nächste Treffer aus dem Zwischenspeicher anhängen (kein Nachladen, kein Kontingent).
+    // Nächste Seite anhängen. Jede Quelle meldet in meta.next, wie es weitergeht:
+    // jobs-database = Position im Zwischenspeicher (kostenlos), Nomado24 = Cursor
+    // (kostenlos), TheirStack = nächste Seite (kostet wieder Credits).
     const showMore = () => {
-        if (!lastQuery || !res?.ok) return;
+        if (!lastQuery || !res?.ok || !res.meta?.next) return;
         const offset = res.jobs.length;
         startPaging(async () => {
-            const r = await probeJobSourceAction({ ...lastQuery, offset });
+            const r = await probeJobSourceAction({ ...lastQuery, next: res.meta.next });
             if (!r?.ok) { setImportMsg({ ok: false, text: r?.error || 'Weitere Treffer konnten nicht geladen werden.' }); return; }
-            setRes((prev) => ({
-                ...prev,
-                jobs: [...prev.jobs, ...r.jobs],
-                meta: r.meta,
-                stats: Object.fromEntries(Object.entries(prev.stats).map(([k, v]) => [k, v + (r.stats[k] || 0)])),
-            }));
-            setPicked((p) => ({ ...p, ...Object.fromEntries(r.jobs.map((j, i) => [offset + i, j.known !== 'stelle'])) }));
+            const seen = new Set(res.jobs.map((j) => `${j.source}:${j.id}`));
+            const fresh = r.jobs.filter((j) => !seen.has(`${j.source}:${j.id}`));
+            setRes((prev) => {
+                const jobs = [...prev.jobs, ...fresh];
+                return {
+                    ...prev, jobs, meta: r.meta,
+                    stats: {
+                        ...prev.stats,
+                        total: jobs.length,
+                        filtered: (prev.stats.filtered || 0) + (r.stats.filtered || 0),
+                        de: jobs.filter((j) => !j.country || /^(de|deu|germany|deutschland)$/i.test(j.country)).length,
+                        neu: jobs.filter((j) => !j.known).length,
+                        firma: jobs.filter((j) => j.known === 'firma').length,
+                        stelle: jobs.filter((j) => j.known === 'stelle').length,
+                        mitDomain: jobs.filter((j) => j.companyDomain).length,
+                        mitBeschreibung: jobs.filter((j) => j.description).length,
+                    },
+                };
+            });
+            setPicked((p) => ({ ...p, ...Object.fromEntries(fresh.map((j, i) => [offset + i, j.known !== 'stelle'])) }));
+            if (!fresh.length) setImportMsg({ ok: true, text: 'Keine neuen Treffer auf der nächsten Seite.' });
         });
     };
-    const remaining = res?.meta ? Math.max(0, res.meta.matches - res.jobs.length) : 0;
+    const pageSize = Number(lastQuery?.limit) || 25;
+    const isPool = res?.meta?.pool != null; // jobs-database: Treffer im Zwischenspeicher bekannt
+    const remaining = isPool ? Math.max(0, res.meta.matches - res.jobs.length) : 0;
 
     const pickedIdx = res?.ok ? res.jobs.map((_, i) => i).filter((i) => picked[i] && !done[i]) : [];
     const runImport = () => {
@@ -123,7 +141,7 @@ export default function RadarSourceProbe({ sources = [] }) {
                         <strong>{res.stats.total}</strong> Stellen{res.stats.filtered ? ` (${res.stats.filtered} Nicht-Entwickler ausgeblendet)` : ''} · {res.stats.de} in Deutschland/ohne Land ·{' '}
                         <strong>{res.stats.neu} neu</strong> · {res.stats.firma} bei bekannter Firma · {res.stats.stelle} schon im Radar ·{' '}
                         {res.stats.mitDomain} mit Firmen-Domain · {res.stats.mitBeschreibung} mit Beschreibung
-                        {res.meta && <><br /><strong>{res.meta.matches.toLocaleString('de-DE')} Treffer im Export</strong>{res.meta.matches > res.jobs.length ? ` – ${res.jobs.length} angezeigt, weitere über „Weitere Treffer anzeigen“ unter der Liste` : ''} · {res.meta.pool.toLocaleString('de-DE')} Stellen zwischengespeichert{res.meta.loaded ? ` (${res.meta.loaded.toLocaleString('de-DE')} gerade nachgeladen)` : ''} · {res.meta.done ? 'Export vollständig geladen' : 'weitere Seiten per Haken nachladbar'}</>}
+                        {isPool && <><br /><strong>{res.meta.matches.toLocaleString('de-DE')} Treffer im Export</strong>{res.meta.matches > res.jobs.length ? ` – ${res.jobs.length} angezeigt, weitere über „Weitere Treffer anzeigen“ unter der Liste` : ''} · {res.meta.pool.toLocaleString('de-DE')} Stellen zwischengespeichert{res.meta.loaded ? ` (${res.meta.loaded.toLocaleString('de-DE')} gerade nachgeladen)` : ''} · {res.meta.done ? 'Export vollständig geladen' : 'weitere Seiten per Haken nachladbar'}</>}
                         {source === 'nomado' && <><br />Daten: <a href="https://www.nomado24.de" target="_blank" rel="noopener noreferrer">Nomado24</a></>}
                     </p>
                     <div className="an-form-actions" style={{ margin: '8px 0', flexWrap: 'wrap' }}>
@@ -169,12 +187,18 @@ export default function RadarSourceProbe({ sources = [] }) {
                             </tbody>
                         </table>
                     </div>
-                    {remaining > 0 && (
-                        <div className="an-form-actions" style={{ marginTop: 12 }}>
+                    {res.meta?.next && (
+                        <div className="an-form-actions" style={{ marginTop: 12, flexWrap: 'wrap' }}>
                             <button type="button" className="an-btn-secondary an-btn-small" onClick={showMore} disabled={paging}>
-                                {paging ? 'Lade …' : `Weitere ${Math.min(remaining, Number(lastQuery?.limit) || 25)} von ${remaining.toLocaleString('de-DE')} Treffern anzeigen`}
+                                {paging ? 'Lade …' : isPool
+                                    ? `Weitere ${Math.min(remaining, pageSize)} von ${remaining.toLocaleString('de-DE')} Treffern anzeigen`
+                                    : `Weitere ${pageSize} Stellen laden`}
                             </button>
-                            <span className="an-muted">aus dem Zwischenspeicher, verbraucht kein Kontingent</span>
+                            <span className={res.meta.free ? 'an-muted' : 'an-form-error'}>
+                                {isPool ? 'aus dem Zwischenspeicher, verbraucht kein Kontingent'
+                                    : res.meta.free ? 'nächste Seite der Quelle, kostenlos'
+                                        : `nächste Seite der Quelle – kostet bis zu ${pageSize} Credits${res.meta.matches ? ` (${res.meta.matches.toLocaleString('de-DE')} Treffer insgesamt)` : ''}`}
+                            </span>
                         </div>
                     )}
                 </div>
