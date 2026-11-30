@@ -1,7 +1,7 @@
 import { requireAdminPage } from '@/lib/adminAuth';
 import Link from 'next/link';
 import { FiPlus, FiExternalLink, FiLock, FiTrash2, FiShield, FiUploadCloud, FiArchive, FiRotateCcw, FiCheckCircle, FiBookmark, FiGitMerge, FiSlash, FiEdit3, FiSearch } from 'react-icons/fi';
-import { getCompanies, getOpportunities, getContactsDueForDeletion, countCompaniesToRescan, countWronglyDeactivated, countIrrelevantCareerOpps, countCompanies, countCompaniesForJobScan, countMerkliste, countDuplicateGroups, countSuspiciousCompanyNames, countCompaniesForStellenCheck, RADAR_SORTS, SEIT_FILTER } from '@/lib/content/radarStore';
+import { getCompanies, getOpportunities, getContactsDueForDeletion, countCompaniesToRescan, countWronglyDeactivated, countIrrelevantCareerOpps, countRelevanceMisfires, countCompanies, countCompaniesForJobScan, countMerkliste, countDuplicateGroups, countSuspiciousCompanyNames, countCompaniesForStellenCheck, RADAR_SORTS, SEIT_FILTER } from '@/lib/content/radarStore';
 import { deleteCompanyAction, deleteContactAction, archiveCompanyAction, markBeworbenAction, verwerfenCompanyAction, toggleMerklisteAction } from '@/lib/content/radarActions';
 import RadarRowActions from '@/components/analytics/RadarRowActions';
 import { formatNumber } from '@/lib/analytics/format';
@@ -92,6 +92,7 @@ export default async function RadarPage({ searchParams }) {
     const unscanned = countCompaniesToRescan('unscanned');
     const wrongDeactivated = countWronglyDeactivated();
     const irrelevantOpps = countIrrelevantCareerOpps();
+    const relevanceMisfires = countRelevanceMisfires();
     const jobScanPending = countCompaniesForJobScan();
     const merkCount = countMerkliste();
     const dupGroups = countDuplicateGroups();
@@ -167,7 +168,7 @@ export default async function RadarPage({ searchParams }) {
                     <p className="an-card-note" style={{ margin: '0 0 8px' }}>
                         <strong>Karriereseiten-Scan</strong> der bereits erfassten Firmen → zusätzliche Stellen direkt von den Firmen (ergänzt die BA-Suche).
                     </p>
-                    <RadarJobScan pendingCount={jobScanPending} irrelevantCount={irrelevantOpps} />
+                    <RadarJobScan pendingCount={jobScanPending} irrelevantCount={irrelevantOpps} misfires={relevanceMisfires} />
                 </div>
                 <details style={{ marginTop: 16 }}>
                     <summary className="an-btn-secondary an-btn-small" style={{ display: 'inline-block' }}>Common-Crawl-Discovery (Prototyp)</summary>

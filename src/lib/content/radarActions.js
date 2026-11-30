@@ -8,7 +8,7 @@ import {
     createOpportunity, setOpportunityStatus, deleteOpportunity, rescoreOpportunity,
     addContact, deleteContact, addOutreachBlock, liftBlocksAfterAbsage, saveFingerprint, createShareFromOpportunity,
     markArt14Sent, getCompany, importCareerJobs, mergeOpportunities, findDuplicateOpportunity, renameCompanies, annotateKnownJobs, importExternalJobs,
-    parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan, reactivateWronglyDeactivated, discardIrrelevantCareerOpps,
+    parseBuiltWithCsv, importBuiltWith, getCompaniesToRescan, countCompaniesToRescan, applyRescan, reactivateWronglyDeactivated, discardIrrelevantCareerOpps, restoreRelevanceMisfires,
     saveDiscovery, parseDomainList, importDomainList,
     getCompaniesForJobScan, countCompaniesForJobScan, markJobScanned,
     importJobPostings, getOpportunity, setOpportunityDescription, setArbeitgeberInfo,
@@ -388,6 +388,14 @@ export async function discardIrrelevantCareerOppsAction() {
     const { discarded, archived } = discardIrrelevantCareerOpps();
     revalidatePath('/dashboard/radar');
     return { ok: true, discarded, archived };
+}
+
+// Reparatur: vom Relevanzfilter zu streng aussortierte Stellen/Arbeitgeber zurückholen.
+export async function restoreRelevanceMisfiresAction() {
+    await requireAdmin();
+    const res = restoreRelevanceMisfires();
+    revalidatePath('/dashboard/radar');
+    return { ok: true, ...res };
 }
 
 // Reparatur: von der alten Re-Scan-Regel fälschlich deaktivierte Firmen reaktivieren.

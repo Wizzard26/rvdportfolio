@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from 'react';
 import { FiBriefcase, FiSquare } from 'react-icons/fi';
-import { jobScanBatchAction, discardIrrelevantCareerOppsAction } from '@/lib/content/radarActions';
+import { jobScanBatchAction, discardIrrelevantCareerOppsAction, restoreRelevanceMisfiresAction } from '@/lib/content/radarActions';
 
 // Batch-Karriereseiten-Scan: sammelt Entwickler-Stellen aus den Karriereseiten der
 // Firmen als Job-Chancen (legitim, keine Portale; Relevanzfilter siehe radarRelevance.js).
 // Läuft in Häppchen bis fertig.
-export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0 }) {
+export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0, misfires = { opps: 0, companies: 0 } }) {
     const [running, setRunning] = useState(false);
     const stopRef = useState(() => ({ stop: false }))[0];
     const [remaining, setRemaining] = useState(pendingCount);
@@ -16,6 +16,11 @@ export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0 }) 
     const [cleanup, setCleanup] = useState(irrelevantCount);
     const [cleanupMsg, setCleanupMsg] = useState('');
     const [cleaning, startCleaning] = useTransition();
+    const [mis, setMis] = useState(misfires);
+    const restore = () => startCleaning(async () => {
+        const r = await restoreRelevanceMisfiresAction().catch(() => null);
+        if (r?.ok) { setMis({ opps: 0, companies: 0 }); setCleanupMsg(`${r.opps} Stellen wieder geöffnet · ${r.companies} Arbeitgeber aus dem Archiv geholt.`); }
+    });
     const discard = () => startCleaning(async () => {
         const r = await discardIrrelevantCareerOppsAction().catch(() => null);
         if (r?.ok) { setCleanup(0); setCleanupMsg(`${r.discarded} nicht relevante Chancen verworfen${r.archived ? ` · ${r.archived} Arbeitgeber ohne relevante Stelle archiviert` : ''}.`); }
@@ -57,7 +62,7 @@ export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0 }) 
             </div>
             <p className="an-sf-note" style={{ margin: '8px 0 0' }}>
                 Übernommen werden alle Entwickler- und IT-Stellen (Entwickler, Developer, Frontend/Backend/Full-Stack, DevOps, QA, Admin, PHP/Shopware/JS …),
-                auch mit fremdem Fachgebiet im Titel. Übersprungen werden branchenfremde Stellen (Lager, Verkauf, SEO/SEA, Elektronik …) sowie IT-Stellen in der Rolle
+                auch mit fremdem Fachgebiet im Titel, sowie Shop-/E-Commerce-Rollen mit Shopsystem im Titel (z. B. „E-Commerce Manager – Shopware 6“). Übersprungen werden branchenfremde Stellen (Lager, Verkauf, SEO/SEA, Elektronik …) sowie IT-Stellen in der Rolle
                 Manager/Leitung, Support oder Vertrieb und Ausbildung/Werkstudent/Praktikum. Einzeln lässt sich auf der Firmenseite ohne Filter importieren.
             </p>
             {cleanup > 0 && (
@@ -66,6 +71,14 @@ export default function RadarJobScan({ pendingCount = 0, irrelevantCount = 0 }) 
                         {cleaning ? 'Verwerfe …' : `${cleanup} nicht relevante Chancen verwerfen`}
                     </button>
                     <span className="an-muted">aus Karriereseiten und BA-Suche, vor dem Filter importiert, noch unbearbeitet (Status „neu“); BA-Arbeitgeber ohne verbleibende Stelle werden archiviert</span>
+                </div>
+            )}
+            {(mis.opps + mis.companies) > 0 && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
+                    <button type="button" className="an-btn-secondary an-btn-small" onClick={restore} disabled={cleaning}>
+                        {cleaning ? 'Stelle wieder her …' : `Zu streng aussortiert: ${mis.opps} Stellen / ${mis.companies} Arbeitgeber wiederherstellen`}
+                    </button>
+                    <span className="an-muted">nach der aktuellen Regel relevant (z. B. E-Commerce-Rollen mit Shopsystem) bzw. Arbeitgeber mit Shop-/IT-Bezug</span>
                 </div>
             )}
             {cleanupMsg && <p className="an-muted" role="status" style={{ margin: '6px 0 0' }}>{cleanupMsg}</p>}

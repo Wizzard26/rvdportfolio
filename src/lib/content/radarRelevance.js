@@ -45,14 +45,30 @@ const clean = (t) => (t || '').toString().replace(/\s+/g, ' ').replace(/^[>»›
 const MARKETING_ROLE = /marketing|\bseo\b|\bsea\b|suchmaschinen|content|redakt|social media|e-?commerce[-\s]?(mitarbeiter|spezialist|specialist|kaufmann|assistent)|grafik|mediengestalt|designer/i;
 const DEV_ROLE = /entwickl|developer|engineer|programmier|full-?stack|frontend|backend|devops/i;
 
+// Shop-/E-Commerce-Rollen mit ausdrücklichem Shopsystem („E-Commerce Manager – Shopware 6“)
+// bleiben trotz „Manager“/„Marketing“: Shop-Betrieb nah am Profil und Akquise-Signal.
+// Führungsrollen der Entwicklung („Teamleiter Shopware-Entwicklung“) bleiben draußen.
+const SHOP_SYSTEM = /shopware|magento|oxid|shopify|woocommerce/i;
+const SHOP_ROLE = /e-?commerce|online-?shop|webshop|\bshop\b|marktpl|growth|mitarbeiter/i;
+// Irgendein Shop-/E-Commerce-/IT-Bezug (fürs Archivieren: nur ganz Branchenfremdes weg).
+const SHOP_CONTEXT = /e-?commerce|online-?shop|webshop|\bshop\b|marktpl|digital/i;
+
 export function jobRelevance(rawTitle) {
     const t = clean(rawTitle);
     if (t.length < 4) return { relevant: false, grund: 'kein Stellentitel' };
     const it = IT_STRONG.test(t) || (IT_WEAK.test(t) && IT_CONTEXT.test(t)) || (DEV_WORD.test(t) && !NON_IT_TECH.test(t));
-    const role = ROLE_EXCLUDE.find(([re]) => re.test(t))?.[1] || (MARKETING_ROLE.test(t) && !DEV_ROLE.test(t) ? 'Marketing/Design' : '');
+    let role = ROLE_EXCLUDE.find(([re]) => re.test(t))?.[1] || (MARKETING_ROLE.test(t) && !DEV_ROLE.test(t) ? 'Marketing/Design' : '');
+    if ((role === 'Führung/Management' || role === 'Marketing/Design') && SHOP_SYSTEM.test(t) && SHOP_ROLE.test(t)) role = '';
     if (role) return { relevant: false, grund: role };
     if (!it) return { relevant: false, grund: IT_WEAK.test(t) ? 'Entwickler ohne IT-Bezug' : 'keine IT-/Entwickler-Stelle' };
     return { relevant: true, grund: '' };
 }
 
 export const isRelevantJob = (title) => jobRelevance(title).relevant;
+
+// Hat der Titel überhaupt Shop-/E-Commerce-/IT-Bezug? (Arbeitgeber mit solchen Stellen
+// werden beim Aufräumen nicht archiviert — mindestens Akquise-Kontakt.)
+export function hasShopOrItContext(rawTitle) {
+    const t = clean(rawTitle);
+    return IT_STRONG.test(t) || SHOP_SYSTEM.test(t) || SHOP_CONTEXT.test(t) || (IT_WEAK.test(t) && IT_CONTEXT.test(t)) || /\bit\b|it-|informatik/i.test(t);
+}
