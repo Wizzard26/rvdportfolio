@@ -4,7 +4,7 @@ import { applyShareDefaults } from './shareDefaults';
 import { companyKey, sameCompany, sameTitle, urlKey, baRefFromUrl, findOpportunityGroups } from './radarDedupe';
 import { nameIssue, isSuspiciousName, cleanLegalName } from './radarNames';
 import { PLATTFORMEN, FRONTENDS, THEMES } from '@/lib/radarTech';
-import { jobRelevance, isRelevantJob } from '@/lib/content/radarRelevance';
+import { jobRelevance, isRelevantJob, hasShopOrItContext } from '@/lib/content/radarRelevance';
 
 // Bewerbungs- & Akquise-Radar (Phase 1): interne Listen potenzieller Arbeitgeber.
 // Recherchieren/priorisieren ja – Versand immer von Hand. Fingerprinter (Phase 2)
@@ -803,6 +803,37 @@ function irrelevantCareerOpps(db) {
         .prepare("SELECT id, titel, company_id FROM radar_opportunities WHERE quelle = ? AND status = 'neu' AND created_at < ?").all(quelle, seit))
         .filter((o) => !isRelevantJob(o.titel));
 }
+// Reparatur: vom Relevanzfilter verworfene Stellen, die nach der aktuellen Regel relevant
+// sind, wieder öffnen; vom Aufräumen archivierte Arbeitgeber mit Shop-/IT-Bezug zurückholen.
+const RELEVANZ_ARCHIV_GRUND = 'archiviert · nur nicht relevante Stellen (Relevanzfilter)';
+function relevanceMisfires(db) {
+    const opps = db.prepare("SELECT id, titel, company_id FROM radar_opportunities WHERE status = 'verworfen' AND verworfen_grund LIKE 'nicht relevant (%'").all();
+    const reopen = opps.filter((o) => isRelevantJob(o.titel));
+    const companies = db.prepare('SELECT id FROM radar_companies WHERE archiviert = 1 AND prio_grund = ?').all(RELEVANZ_ARCHIV_GRUND)
+        .map((c) => c.id)
+        .filter((cid) => reopen.some((o) => o.company_id === cid) || opps.some((o) => o.company_id === cid && hasShopOrItContext(o.titel)));
+    return { reopen, companies };
+}
+export function countRelevanceMisfires() {
+    const { reopen, companies } = relevanceMisfires(getContentDb());
+    return { opps: reopen.length, companies: companies.length };
+}
+export function restoreRelevanceMisfires() {
+    const db = getContentDb();
+    const { reopen, companies } = relevanceMisfires(db);
+    const now = Date.now();
+    db.transaction(() => {
+        for (const o of reopen) {
+            db.prepare("UPDATE radar_opportunities SET status = 'neu', verworfen_grund = '', updated_at = ? WHERE id = ?").run(now, o.id);
+        }
+        for (const cid of companies) {
+            db.prepare("UPDATE radar_companies SET archiviert = 0, archiviert_am = 0, aktiv = 1, prio_grund = '', updated_at = ? WHERE id = ?").run(now, cid);
+            updateLeadScore(db, cid);
+        }
+    })();
+    return { opps: reopen.length, companies: companies.length };
+}
+
 export function countIrrelevantCareerOpps() {
     return irrelevantCareerOpps(getContentDb()).length;
 }
@@ -816,15 +847,17 @@ export function discardIrrelevantCareerOpps() {
             db.prepare("UPDATE radar_opportunities SET status = 'verworfen', verworfen_grund = @g, updated_at = @now WHERE id = @id AND status = 'neu'")
                 .run({ g: `nicht relevant (${jobRelevance(o.titel).grund})`, now, id: o.id });
         }
-        // Arbeitgeber aus der BA-Suche, die nur noch verworfene Stellen haben (z. B.
-        // Tankstellen-/Gastronomiebetriebe), archivieren — Merkliste bleibt unangetastet.
+        // Arbeitgeber aus der BA-Suche, die nur noch verworfene Stellen OHNE jeden Shop-/
+        // E-Commerce-/IT-Bezug haben (Tankstellen-, Gastronomiebetriebe …), archivieren.
+        // Wer z. B. einen E-Commerce-Manager sucht, bleibt (Akquise-Kontakt). Merkliste bleibt.
         for (const cid of new Set(list.map((o) => o.company_id))) {
             const c = db.prepare('SELECT quelle, merk, archiviert FROM radar_companies WHERE id = ?').get(cid);
             if (!c || c.merk || c.archiviert || c.quelle !== 'bundesagentur') continue;
+            if (list.some((o) => o.company_id === cid && hasShopOrItContext(o.titel))) continue;
             const left = db.prepare(`SELECT COUNT(*) n FROM radar_opportunities WHERE company_id = ? AND status IN (${OFFEN_SQL}, ${LAUFEND_SQL})`).get(cid).n;
             if (left > 0) continue;
             db.prepare('UPDATE radar_companies SET archiviert=1, archiviert_am=@now, aktiv=0, prio_score=0, prio_grund=@g, updated_at=@now WHERE id=@id')
-                .run({ now, g: 'archiviert · nur nicht relevante Stellen (Relevanzfilter)', id: cid });
+                .run({ now, g: RELEVANZ_ARCHIV_GRUND, id: cid });
             archived += 1;
         }
     })();
