@@ -276,7 +276,9 @@ export async function markBeworbenAction(formData) {
     const company = getCompany(id);
     if (!company) return;
     const OPEN = ['neu', 'geprueft', 'shortlist'];
-    const open = (company.opportunities || []).find((o) => OPEN.includes(o.status));
+    // Die Chance mit Freigabe zuerst, damit ein späterer Freigabe-Status (Absage) sie trifft.
+    const opps = (company.opportunities || []).filter((o) => OPEN.includes(o.status));
+    const open = opps.find((o) => o.share_id) || opps[0];
     let oppId;
     let pipeline;
     if (open) {

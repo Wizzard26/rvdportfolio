@@ -966,7 +966,15 @@ export function syncOpportunityJobText(shareId, text) {
 const SYNC_MARK = 'Freigabe: ';
 export function syncOpportunityStatusFromShare(shareId, shareStatus) {
     const db = getContentDb();
-    const opps = db.prepare('SELECT id, company_id, status, verworfen_grund FROM radar_opportunities WHERE share_id = ?').all(Number(shareId));
+    const linked = db.prepare('SELECT id, company_id, status, verworfen_grund FROM radar_opportunities WHERE share_id = ?').all(Number(shareId));
+    // Dazu Chancen derselben Firma OHNE eigene Freigabe, die laufend bzw. per Sync abgesagt
+    // sind: „beworben“ landet oft auf einer anderen Chance als der verknüpften (Button
+    // „beworben“ an der Firma, Initiativ-Chance „Bewerbung“) — sonst bleibt die Firma
+    // trotz Absage auf „beworben“ stehen.
+    const companyIds = [...new Set(linked.map((o) => o.company_id))];
+    const siblings = companyIds.length ? db.prepare(`SELECT id, company_id, status, verworfen_grund FROM radar_opportunities
+        WHERE company_id IN (${companyIds.map(() => '?').join(',')}) AND share_id = 0 AND (status IN (${LAUFEND_SQL}) OR (status = 'absage' AND verworfen_grund LIKE '${SYNC_MARK}%'))`).all(...companyIds) : [];
+    const opps = [...linked, ...siblings.filter((o) => !linked.some((l) => l.id === o.id))];
     const now = Date.now();
     const changed = [];
     for (const o of opps) {
@@ -974,14 +982,15 @@ export function syncOpportunityStatusFromShare(shareId, shareStatus) {
             if (o.status === 'absage' || o.status === 'verworfen') continue;
             const grund = SYNC_MARK + (shareStatus === 'absage' ? 'Absage' : 'Keine Rückmeldung');
             db.prepare("UPDATE radar_opportunities SET status='absage', verworfen_grund=?, updated_at=? WHERE id=?").run(grund, now, o.id);
-            liftBlocksAfterAbsage(o.company_id);
             changed.push(o.company_id);
         } else if (o.status === 'absage' && (o.verworfen_grund || '').startsWith(SYNC_MARK)) {
             db.prepare("UPDATE radar_opportunities SET status='beworben', verworfen_grund='', updated_at=? WHERE id=?").run(now, o.id);
             changed.push(o.company_id);
         }
     }
-    return changed;
+    // Sperre erst aufheben, wenn ALLE Chancen der Firma durch sind.
+    if (shareStatus === 'absage' || shareStatus === 'keine_rueckmeldung') [...new Set(changed)].forEach(liftBlocksAfterAbsage);
+    return [...new Set(changed)];
 }
 
 export function setOpportunityStatus(id, status, grund = '') {
