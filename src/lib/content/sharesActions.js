@@ -123,6 +123,7 @@ export async function deleteShareAction(formData) {
     await requireAdmin();
     deleteShare(Number(formData.get('id')));
     revalidate();
+    revalidatePath('/dashboard/radar', 'layout');
 }
 
 export async function toggleShareAction(formData) {

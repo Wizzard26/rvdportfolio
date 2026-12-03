@@ -244,6 +244,8 @@ export function deleteShare(id) {
         db.prepare('DELETE FROM share_testimonials WHERE share_id = ?').run(id);
         db.prepare('DELETE FROM share_private_refs WHERE share_id = ?').run(id);
         db.prepare('DELETE FROM shares WHERE id = ?').run(id);
+        // Radar-Chance entkoppeln, damit dort wieder eine neue Freigabe angelegt werden kann.
+        db.prepare('UPDATE radar_opportunities SET share_id = 0 WHERE share_id = ?').run(id);
     })();
 }
 

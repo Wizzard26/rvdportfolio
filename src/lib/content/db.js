@@ -652,6 +652,9 @@ function migrate(database) {
         if (existing && !/where/i.test(existing.sql || '')) database.prepare('DROP INDEX idx_radar_companies_domain').run();
         database.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_radar_companies_domain ON radar_companies(domain) WHERE domain != ''").run();
     } catch { /* bestehende Duplikate → createCompany-Dedupe schützt weiterhin */ }
+    // Verwaiste Freigabe-Kopplungen lösen (Freigabe gelöscht, Chance zeigte noch darauf
+    // → Freigabe-Button führte auf eine 404 statt eine neue Freigabe anzulegen).
+    database.prepare('UPDATE radar_opportunities SET share_id = 0 WHERE share_id != 0 AND share_id NOT IN (SELECT id FROM shares)').run();
 }
 
 export function getContentDb() {
