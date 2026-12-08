@@ -11,6 +11,7 @@ import {
 import { STATUS_LABELS, STATUS_ORDER, DONE_STATUS } from '@/lib/applicationStatus';
 import ShareDocumentPicker from '@/components/analytics/ShareDocumentPicker';
 import ShareTestimonialPicker from '@/components/analytics/ShareTestimonialPicker';
+import SharePersonalInfoPicker from '@/components/analytics/SharePersonalInfoPicker';
 import SharePrivateRefPicker from '@/components/analytics/SharePrivateRefPicker';
 import ShareJobText from '@/components/analytics/ShareJobText';
 import ShareCoverLetter from '@/components/analytics/ShareCoverLetter';
@@ -73,7 +74,7 @@ const FEEDBACK_SPANS = [
     { label: 'Ende des Monats', note: 'Melden sich bis Monatsende', date: () => { const d = new Date(); return isoLocal(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); } },
 ];
 
-export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], radarUrl = '', shareUrl = '', previewPath = '', initial = null, defaults = null }) {
+export default function ShareForm({ action, share, documents = [], testimonials = [], privateRefs = [], personalInfos = [], radarUrl = '', shareUrl = '', previewPath = '', initial = null, defaults = null }) {
     const [state, formAction, pending] = useActionState(action, { error: null, values: null });
     const v = state.values || share || initial || {};
 
@@ -523,6 +524,10 @@ export default function ShareForm({ action, share, documents = [], testimonials 
                         <input type="checkbox" name="show_showcase_cta" defaultChecked={!!v.show_showcase_cta} />
                         <span>Button „Meine Referenzprojekte ansehen" (zur Showcase, öffnet neuen Tab)</span>
                     </label>
+                </ShareFormCard>
+
+                <ShareFormCard title="Hinter dem Code" kind="public">
+                    <SharePersonalInfoPicker infos={personalInfos} initialIds={v.personalInfoIds || []} />
                 </ShareFormCard>
             </div>
 

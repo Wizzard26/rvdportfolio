@@ -64,6 +64,7 @@ function parse(formData) {
         show_showcase_cta: formData.get('show_showcase_cta') ? 1 : 0,
         testimonialIds: formData.getAll('testimonial_ids').map((v) => Number(v)).filter(Boolean),
         privateRefIds: formData.getAll('private_ref_ids').map((v) => Number(v)).filter(Boolean),
+        personalInfoIds: formData.getAll('personal_info_ids').map((v) => Number(v)).filter(Boolean),
         email: g('email'),
         website: g('website'),
         access_code: g('access_code'),

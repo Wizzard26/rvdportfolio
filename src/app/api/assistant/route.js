@@ -64,7 +64,7 @@ export async function POST(request) {
             results = retrieve(question, buildSoftTopics());
             soft = results.length > 0;
         }
-        const { lead, items, grounded } = buildAnswer(results, { soft });
+        const { lead, items, grounded } = buildAnswer(results, { soft, question });
         // Anonym protokollieren, WAS gefragt wurde und ob es einen Treffer gab
         // (grounded/soft/keiner) – für die Auswertung unter /dashboard/assistant.
         await recordAssistantEvent({

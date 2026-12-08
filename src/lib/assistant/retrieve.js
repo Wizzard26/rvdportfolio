@@ -3,6 +3,8 @@
 // Später lässt sich hier ein semantisches Embedding-Scoring einhängen, ohne dass
 // API-Route oder UI sich ändern.
 
+import { detectConcepts } from './concepts';
+
 // Synonyme / Umschreibungen: gleicht deutsche & englische Fachbegriffe an.
 const SYNONYMS = {
     headless: ['kopflos', 'headlesscommerce'],
@@ -40,6 +42,19 @@ const SYNONYMS = {
     projektmanager: ['projektmanagement', 'pm', 'projektleitung'],
     projektmanagement: ['projektmanager', 'pm'],
     projektleitung: ['projektmanager', 'projektmanagement'],
+    // Sprachkenntnisse („Welche Sprachen spricht René?“).
+    sprachen: ['sprachkenntnisse', 'englisch', 'deutsch'],
+    sprache: ['sprachkenntnisse', 'englisch', 'deutsch'],
+    spricht: ['sprachkenntnisse', 'englisch', 'deutsch'],
+    englisch: ['sprachkenntnisse'],
+    // Branchenwissen (Persönliche Infos): Alltagswort ↔ Fachbegriff.
+    auto: ['kfz', 'fahrzeug', 'automotive'],
+    autos: ['kfz', 'fahrzeug', 'automotive'],
+    kfz: ['auto', 'fahrzeug', 'automotive'],
+    fahrzeug: ['kfz', 'auto', 'automotive'],
+    fahrzeuge: ['kfz', 'auto', 'automotive'],
+    fahrzeugen: ['kfz', 'auto', 'automotive'],
+    automotive: ['kfz', 'auto', 'fahrzeug'],
 };
 
 const STOPWORDS = new Set(
@@ -48,7 +63,7 @@ const STOPWORDS = new Set(
         + 'ich mir mich uns bei als auch noch nur schon mal bitte kannst kann koennen habt seid denn dass ob '
         + 'um es am zum zur den dem gut mal etwa eigentlich vor nach ueber sieht aussieht steht '
         + 'js '  // nacktes „js" ist Rauschen (steckt in Next.js/React.js überall) – „javascript" bleibt Thema
-        + 'nicht kein keine keinen keiner keins nie niemals geht gehts').split(' '),
+        + 'nicht kein keine keinen keiner keins nie niemals geht gehts sich').split(' '),
 );
 
 // Profil-Intents: klar erkennbare Standardfragen bekommen eine EINDEUTIGE
@@ -77,7 +92,8 @@ const FRAMING = new Set(
         + 'skill skills kenntnisse faehigkeit faehigkeiten stack arbeiten arbeitest arbeitet gearbeitet entwickeln '
         + 'entwickelt entwickelst entwicklung gebaut gemacht macht machen machst umgehen umgang beherrschst beherrscht nutzt nutzen '
         + 'verwendest einsetzt tun themen thema koenntest kennt kennst kennen kenne weiss '
-        + 'erstellen erstellt erstellung erstelle bauen baust code programmierst').split(' '),
+        + 'erstellen erstellt erstellung erstelle bauen baust code programmierst '
+        + 'ahnung wissen bescheid auskennen auskennt verstehen versteht verstehst').split(' '),
 );
 
 // Deutsche Normalisierung: Umlaute AUSSCHREIBEN (ä→ae, ö→oe, ü→ue, ß→ss), damit
@@ -134,6 +150,8 @@ function chunkIndex(chunk) {
 }
 
 const PREFIX_MIN = 5; // ab dieser Länge greift Präfix-Matching (Beugungen)
+const COMPOUND_MIN = 8; // ab dieser Länge auch als Wortende eines Kompositums (7 träfe „entspricht“ für „spricht“)
+const CONCEPT_WEIGHT = 0.7; // Belegbegriffe zählen etwas weniger als wörtliche Treffer
 
 // Bestes Gewicht für einen Frage-Token in einem Chunk: exakter Treffer, sonst
 // Präfix-Treffer (kopflosen↔kopflos, shops↔shop, entwicklung↔entwickler …).
@@ -145,6 +163,13 @@ function bestWeight(idx, token) {
     if (exact) return exact;
     if (token.length < PREFIX_MIN) return 0;
     let best = 0;
+    // Komposita: „verantwortung“ steckt in „projektverantwortung“, „entwicklung“
+    // in „webentwicklung“. Nur für längere Wörter (sonst zu viel Rauschen).
+    if (token.length >= COMPOUND_MIN) {
+        for (const key of idx.keys) {
+            if (key.length > token.length && key.endsWith(token)) best = Math.max(best, idx.map.get(key) * 0.7);
+        }
+    }
     for (const key of idx.keys) {
         if (key.length < PREFIX_MIN) continue;
         if (key.startsWith(token) || token.startsWith(key)) {
@@ -173,6 +198,19 @@ export function retrieve(question, chunks, { topK = 8 } = {}) {
     const topicTokens = q.filter((t) => !FRAMING.has(t));
     const matchedGlobal = new Set();
 
+    // Begriffs-Ebene: Eigenschaften („Verantwortung“) über ihre Belege suchen
+    // (Teamleitung, Projektmanager, Vorstand …). Trifft ein Beleg, gilt der Auslöser
+    // als beantwortet — auch wenn das Wort selbst nirgends steht.
+    const concepts = detectConcepts(q);
+    // Mehrdeutige Auslöser („unter Druck“ ≠ Druckerei) nur über ihre Belege suchen.
+    const ambiguous = new Set(concepts.flatMap(({ concept, trigger }) => ((concept.notLiteral || []).includes(trigger) ? [trigger] : [])));
+    if (ambiguous.size) {
+        for (let i = q.length - 1; i >= 0; i -= 1) if (ambiguous.has(q[i])) q.splice(i, 1);
+        for (let i = topicTokens.length - 1; i >= 0; i -= 1) if (ambiguous.has(topicTokens[i])) topicTokens.splice(i, 1);
+    }
+    const conceptTerms = [...new Set(concepts.flatMap(({ concept }) => concept.terms))].filter((t) => !q.includes(t));
+    const conceptHit = new Set();
+
     const scored = chunks
         .map((chunk) => {
             const idx = chunkIndex(chunk);
@@ -188,12 +226,23 @@ export function retrieve(question, chunks, { topK = 8 } = {}) {
                     if (!FRAMING.has(t)) topicHits += 1;
                 }
             }
+            for (const t of conceptTerms) {
+                const w = bestWeight(idx, t);
+                if (w) {
+                    matched += w * CONCEPT_WEIGHT;
+                    hits += 1;
+                    topicHits += 1;
+                    for (const { concept } of concepts) if (concept.terms.includes(t)) conceptHit.add(concept.id);
+                }
+            }
             // Additiver Bonus je Treffer — Füllwörter bestrafen NICHT.
             // `chunk.boost` hebt Flaggschiff-Inhalte an (nur wenn getroffen).
             return { chunk, hits, topicHits, score: matched + 0.35 * hits + (chunk.boost || 0) };
         })
         .filter((r) => r.hits > 0)
         .sort((a, b) => b.score - a.score || b.hits - a.hits);
+
+    for (const { concept, trigger } of concepts) if (conceptHit.has(concept.id)) matchedGlobal.add(trigger);
 
     // Gate: Nennt die Frage ein konkretes Thema, das NIRGENDS matcht, wird
     // verneint — auch wenn Rahmen-Wörter (Erfahrung/Projekt …) etwas berühren.

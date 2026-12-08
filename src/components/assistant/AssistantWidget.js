@@ -33,7 +33,15 @@ export default function AssistantWidget() {
     }, [open]);
 
     useEffect(() => {
-        listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+        const list = listRef.current;
+        if (!list) return;
+        // Neue Antwort: an ihren Anfang scrollen (längere Texte sonst nur ab dem Ende sichtbar).
+        const all = list.querySelectorAll('[data-msg]');
+        const last = all[all.length - 1];
+        const top = !loading && last?.dataset.msg === 'bot'
+            ? list.scrollTop + last.getBoundingClientRect().top - list.getBoundingClientRect().top - 8
+            : list.scrollHeight;
+        list.scrollTo({ top, behavior: 'smooth' });
     }, [messages, loading]);
 
     useEffect(() => {
@@ -128,11 +136,21 @@ export default function AssistantWidget() {
                     <div className={styles.messages} ref={listRef}>
                         {messages.map((m, i) => (
                             m.role === 'user' ? (
-                                <div key={i} className={styles.user}><p>{m.text}</p></div>
+                                <div key={i} data-msg="user" className={styles.user}><p>{m.text}</p></div>
                             ) : (
-                                <div key={i} className={styles.bot}>
+                                <div key={i} data-msg="bot" className={styles.bot}>
                                     {m.lead ? <p>{m.lead}</p> : null}
-                                    {m.items?.map((it) => (
+                                    {/* Antwort als Text → Quellen nur noch kompakt als Links. */}
+                                    {m.items?.length > 0 && m.items.every((it) => !it.text) && m.lead ? (
+                                        <div className={styles.sources}>
+                                            <span className={styles.sourcesLabel}>Mehr dazu</span>
+                                            {m.items.map((it) => (
+                                                <Link key={it.url + it.label} href={it.url} className={styles.sourceLink} onClick={() => setOpen(false)}>
+                                                    {it.label} →
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    ) : m.items?.map((it) => (
                                         <div key={it.url + it.label} className={styles.source}>
                                             {it.text ? <span className={styles.sourceText}>{it.text}</span> : null}
                                             <Link href={it.url} className={styles.link} onClick={() => setOpen(false)}>
