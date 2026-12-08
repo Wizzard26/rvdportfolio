@@ -11,6 +11,8 @@ import RoleTyper from "@/components/about/RoleTyper";
 import Testimonials from "@/components/testimonials/Testimonials";
 import { getActiveTestimonials, ABOUT_KEY } from "@/lib/content/testimonialsStore";
 import { getSetting } from "@/lib/content/settingsStore";
+import { getPersonalInfosFor } from "@/lib/content/personalInfoStore";
+import PersonalInfos from "@/components/personal/PersonalInfos";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbSchema, pageMetadata, siteConfig } from "@/lib/seo";
 
@@ -46,6 +48,7 @@ export default async function AboutMe() {
     //const { author, quote } = await getQuoteData();
     const quoteData = await getQuoteData();
     const testimonials = getSetting(ABOUT_KEY) === '1' ? getActiveTestimonials() : [];
+    const personalInfos = getPersonalInfosFor('about');
 
     return (
         <>
@@ -83,6 +86,7 @@ export default async function AboutMe() {
 
             <ActivitySection />
 
+
             <section>
                 <div className="content-inner">
                     <h2 className={`${roboto.className} is--centered`}>Aufgabenbereiche und Arbeitsweisen</h2>
@@ -106,6 +110,16 @@ export default async function AboutMe() {
                     </div>
                 </div>
             </section>
+
+            {personalInfos.length > 0 && (
+                <section className="secondary--bg">
+                    <div className="content-inner">
+                        <h2 className={`${roboto.className} is--centered`}>Abseits vom Code</h2>
+                        <PersonalInfos items={personalInfos} columns={3} centered
+                                       intro="Branchenwissen aus früheren Tätigkeiten und was mich neben der Entwicklung beschäftigt." />
+                    </div>
+                </section>
+            )}
 
             {testimonials.length > 0 && (
                 <section className="secondary--bg">

@@ -68,6 +68,18 @@ function setPrivateRefs(db, shareId, refIds) {
     })();
 }
 
+// Welche Persönlichen Infos (Hobbys/Branchenwissen) dieser Freigabe zugeordnet sind.
+function setPersonalInfos(db, shareId, infoIds) {
+    const del = db.prepare('DELETE FROM share_personal_infos WHERE share_id = ?');
+    const ins = db.prepare('INSERT INTO share_personal_infos (share_id, info_id, sort_order) VALUES (?, ?, ?)');
+    const known = new Set(db.prepare('SELECT id FROM personal_infos').all().map((r) => r.id));
+    db.transaction(() => {
+        del.run(shareId);
+        (infoIds || []).map(Number).filter((id) => known.has(id))
+            .forEach((id, i) => ins.run(shareId, id, i));
+    })();
+}
+
 const PURPOSES = ['bewerbung', 'initiativ', 'sonstiges'];
 
 const isoDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test((v || '').trim()) ? v.trim() : '');
@@ -189,6 +201,7 @@ export function createShare(data) {
     setItems(db, id, data.documentIds);
     setTestimonials(db, id, data.testimonialIds);
     setPrivateRefs(db, id, data.privateRefIds);
+    setPersonalInfos(db, id, data.personalInfoIds);
     logEvent(db, id, 'created');
     if (f.sent_at) logEvent(db, id, 'sent', f.sent_at);
     if (f.status !== 'offen') logEvent(db, id, 'status', f.status);
@@ -203,6 +216,7 @@ export function updateShare(id, data) {
     setItems(db, id, data.documentIds);
     setTestimonials(db, id, data.testimonialIds);
     setPrivateRefs(db, id, data.privateRefIds);
+    setPersonalInfos(db, id, data.personalInfoIds);
     // Verlauf: Statuswechsel und erstmaliges Zustelldatum protokollieren.
     if (before && before.status !== f.status) logEvent(db, id, 'status', f.status);
     if (f.sent_at && (!before || !before.sent_at)) logEvent(db, id, 'sent', f.sent_at);
@@ -243,6 +257,7 @@ export function deleteShare(id) {
         db.prepare('DELETE FROM share_items WHERE share_id = ?').run(id);
         db.prepare('DELETE FROM share_testimonials WHERE share_id = ?').run(id);
         db.prepare('DELETE FROM share_private_refs WHERE share_id = ?').run(id);
+        db.prepare('DELETE FROM share_personal_infos WHERE share_id = ?').run(id);
         db.prepare('DELETE FROM shares WHERE id = ?').run(id);
         // Radar-Chance entkoppeln, damit dort wieder eine neue Freigabe angelegt werden kann.
         db.prepare('UPDATE radar_opportunities SET share_id = 0 WHERE share_id = ?').run(id);
@@ -288,7 +303,9 @@ export function getShare(id) {
         .all(id).map((r) => r.testimonial_id);
     const privateRefIds = db.prepare('SELECT ref_id FROM share_private_refs WHERE share_id = ? ORDER BY sort_order, id')
         .all(id).map((r) => r.ref_id);
-    return { ...share, documentIds, testimonialIds, privateRefIds };
+    const personalInfoIds = db.prepare('SELECT info_id FROM share_personal_infos WHERE share_id = ? ORDER BY sort_order, id')
+        .all(id).map((r) => r.info_id);
+    return { ...share, documentIds, testimonialIds, privateRefIds, personalInfoIds };
 }
 
 export function getShareRawByToken(token) {
@@ -321,7 +338,13 @@ export function getShareByToken(token) {
     `).all(share.id);
     const imgStmt = db.prepare('SELECT id, image, ai_image FROM private_ref_images WHERE ref_id = ? ORDER BY sort_order, id');
     const privateRefs = refs.map((r) => ({ ...r, images: imgStmt.all(r.id) }));
-    return { ...share, documents, testimonials, privateRefs };
+    // Persönliche Infos (nur aktive), in der gewählten Reihenfolge.
+    const personalInfos = db.prepare(`
+        SELECT p.id, p.kind, p.title, p.role, p.period, p.description, p.takeaway
+        FROM share_personal_infos sp JOIN personal_infos p ON p.id = sp.info_id
+        WHERE sp.share_id = ? AND p.is_active = 1 AND p.show_shares = 1 ORDER BY sp.sort_order, sp.id
+    `).all(share.id);
+    return { ...share, documents, testimonials, privateRefs, personalInfos };
 }
 
 // Aufruf protokollieren (gedrosselt: max. 1× / 20 min).

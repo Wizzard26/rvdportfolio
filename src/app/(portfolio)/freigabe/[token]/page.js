@@ -10,6 +10,7 @@ import ShareResponse from "@/components/freigabe/ShareResponse";
 import ShareKeyfacts from "@/components/freigabe/ShareKeyfacts";
 import ShareVoices from "@/components/freigabe/ShareVoices";
 import SharePrivateRefs from "@/components/freigabe/SharePrivateRefs";
+import PersonalInfos from "@/components/personal/PersonalInfos";
 import styles from "./styles.module.css";
 
 const SENT_MSG = {
@@ -113,6 +114,8 @@ function ShareView({ share, sent, conversation, rated }) {
                             {privateRefs.length > 0 && (
                                 <SharePrivateRefs items={privateRefs} company={share.company} stamp={stamp} />
                             )}
+
+                            <PersonalInfos items={share.personalInfos || []} />
 
                             <p className={styles.note}>Diese Dokumente wurden privat über einen persönlichen Link mit Ihnen geteilt.</p>
                         </div>

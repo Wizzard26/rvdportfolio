@@ -179,6 +179,36 @@ function migrate(database) {
         );
         CREATE INDEX IF NOT EXISTS idx_share_testimonials ON share_testimonials (share_id, sort_order);
 
+        -- Persönliche Infos: Hobbys/Engagement und Branchenwissen abseits der Vita.
+        -- kind = hobby | domain. Sichtbarkeit je Bereich (show_*): Freigaben (auswählbar,
+        -- erscheint nur, wenn pro Freigabe zugeordnet), About-me, CV-Assistent.
+        CREATE TABLE IF NOT EXISTS personal_infos (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind        TEXT    NOT NULL DEFAULT 'hobby',
+            title       TEXT    NOT NULL DEFAULT '',
+            role        TEXT    NOT NULL DEFAULT '',
+            period      TEXT    NOT NULL DEFAULT '',
+            description TEXT    NOT NULL DEFAULT '',
+            takeaway    TEXT    NOT NULL DEFAULT '',   -- was das über mich sagt / Bezug zur Arbeit
+            keywords    TEXT    NOT NULL DEFAULT '',   -- Branchen-Stichworte (Suche/Assistent)
+            show_shares    INTEGER NOT NULL DEFAULT 1,
+            show_about     INTEGER NOT NULL DEFAULT 0,
+            show_assistant INTEGER NOT NULL DEFAULT 0,
+            is_active   INTEGER NOT NULL DEFAULT 1,
+            sort_order  INTEGER NOT NULL DEFAULT 0,
+            created_at  INTEGER NOT NULL DEFAULT 0,
+            updated_at  INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_personal_infos_sort ON personal_infos (kind, sort_order);
+
+        CREATE TABLE IF NOT EXISTS share_personal_infos (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            share_id   INTEGER NOT NULL,
+            info_id    INTEGER NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_share_personal_infos ON share_personal_infos (share_id, sort_order);
+
         CREATE TABLE IF NOT EXISTS share_events (
             id       INTEGER PRIMARY KEY AUTOINCREMENT,
             share_id INTEGER NOT NULL,
@@ -652,6 +682,10 @@ function migrate(database) {
         if (existing && !/where/i.test(existing.sql || '')) database.prepare('DROP INDEX idx_radar_companies_domain').run();
         database.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_radar_companies_domain ON radar_companies(domain) WHERE domain != ''").run();
     } catch { /* bestehende Duplikate → createCompany-Dedupe schützt weiterhin */ }
+    // Persönliche Infos: Sichtbarkeit je Bereich (frühe Entwicklungs-DBs hatten nur is_public).
+    ensureColumn(database, 'personal_infos', 'show_shares', 'INTEGER NOT NULL DEFAULT 1');
+    ensureColumn(database, 'personal_infos', 'show_about', 'INTEGER NOT NULL DEFAULT 0');
+    ensureColumn(database, 'personal_infos', 'show_assistant', 'INTEGER NOT NULL DEFAULT 0');
     // Verwaiste Freigabe-Kopplungen lösen (Freigabe gelöscht, Chance zeigte noch darauf
     // → Freigabe-Button führte auf eine 404 statt eine neue Freigabe anzulegen).
     database.prepare('UPDATE radar_opportunities SET share_id = 0 WHERE share_id != 0 AND share_id NOT IN (SELECT id FROM shares)').run();

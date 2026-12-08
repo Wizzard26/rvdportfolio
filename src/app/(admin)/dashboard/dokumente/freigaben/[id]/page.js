@@ -8,6 +8,7 @@ import { getShare, getShareEvents, getConversation } from '@/lib/content/sharesS
 import { getDocuments } from '@/lib/content/documentsStore';
 import { getActiveTestimonials } from '@/lib/content/testimonialsStore';
 import { getActivePrivateRefs } from '@/lib/content/privateRefsStore';
+import { getPersonalInfosFor } from '@/lib/content/personalInfoStore';
 import { getRadarContextForShare } from '@/lib/content/radarStore';
 import { siteConfig } from '@/lib/seo';
 import { getShareDefaults } from '@/lib/content/shareDefaults';
@@ -27,6 +28,7 @@ export default async function EditShare({ params }) {
     const documents = getDocuments();
     const testimonials = getActiveTestimonials();
     const privateRefs = getActivePrivateRefs();
+    const personalInfos = getPersonalInfosFor('shares');
     const events = getShareEvents(share.id);
     const conversation = getConversation(share.id);
     const radarUrl = getRadarContextForShare(share.id)?.quell_url || '';
@@ -48,7 +50,7 @@ export default async function EditShare({ params }) {
             </div>
             <div className="an-edit-grid">
                 <div className="an-edit-main">
-                    <ShareForm action={updateShareAction} share={share} documents={documents} testimonials={testimonials} privateRefs={privateRefs}
+                    <ShareForm action={updateShareAction} share={share} documents={documents} testimonials={testimonials} privateRefs={privateRefs} personalInfos={personalInfos}
                                radarUrl={radarUrl} shareUrl={`${siteConfig.url}/freigabe/${share.token}`} previewPath={`/freigabe/${share.token}`}
                                defaults={getShareDefaults()} />
                 </div>

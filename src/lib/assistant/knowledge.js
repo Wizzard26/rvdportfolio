@@ -2,6 +2,7 @@ import { getStations } from '@/lib/content/vitaStore';
 import { getProjects } from '@/lib/content/showcaseStore';
 import { getPosts } from '@/lib/content/postsStore';
 import { getAreasWithEntries } from '@/lib/content/vitaPersonalStore';
+import { getPersonalInfosFor } from '@/lib/content/personalInfoStore';
 
 // Baut die Wissensbasis des CV-Assistenten aus den echten Inhalten (content.db)
 // plus einer kleinen Menge kuratierter Profil-Fakten. Jeder "Chunk" hat:
@@ -101,6 +102,7 @@ export function buildKnowledge() {
             detail: `${period ? `${period}. ` : ''}${clip(s.description, 260)}`.trim(),
             text: `Berufserfahrung: ${s.title}${s.company ? ` bei ${s.company}` : ''}${period ? ` (${period})` : ''}. ${clip(s.description, 500)}`.trim(),
             url: `/vita#vita-${s.id}`,
+            facts: { title: s.title, company: s.company || '', start: s.start || '', end: s.is_current ? '' : (s.end || ''), current: !!s.is_current, description: clip(s.description, 400) },
             keywords: `${s.title} ${s.company || ''} berufserfahrung werdegang station stelle position job erfahrung gearbeitet tätigkeit`,
         });
     }
@@ -117,6 +119,7 @@ export function buildKnowledge() {
             detail: `${p.headline ? `${p.headline}. ` : ''}${clip(p.intro, 220)}`.trim(),
             text: `Projekt (${cat}): ${p.name}${p.headline ? ` — ${p.headline}` : ''}. ${clip(p.intro, 400)}${p.tech ? ` Tech: ${p.tech}.` : ''}${feats ? ` Features: ${clip(feats, 300)}` : ''}`.trim(),
             url: `/showcase#project-${p.id}`,
+            facts: { name: p.name, headline: p.headline || '' },
             keywords: `${p.name} ${cat} ${p.tech || ''} projekt referenz case study showcase beispiel gebaut umgesetzt entwickelt plugin app`,
             boost: isFlagship ? 3 : 0,
         });
@@ -131,6 +134,7 @@ export function buildKnowledge() {
             detail: `${post.subline ? `${post.subline}. ` : ''}${clip(post.teaser, 220)}`.trim(),
             text: `Blog-Artikel: ${post.title}${post.subline ? ` — ${post.subline}` : ''}. ${clip(post.teaser, 300)}`.trim(),
             url: `/blog/${post.slug}`,
+            facts: { title: post.title },
             keywords: `${post.title} ${post.category || ''} blog artikel beitrag geschrieben thema`,
         });
     }
@@ -139,14 +143,36 @@ export function buildKnowledge() {
     for (const area of getAreasWithEntries()) {
         const entriesText = (area.entries || []).map((e) => stripHtml(e.text)).filter(Boolean).join('; ');
         if (!entriesText) continue;
+        const areaTitle = (area.title || 'Auf einen Blick').replace(/:\s*$/, '');
         chunks.push({
             id: `area-${area.id}`,
             kind: 'profil',
-            title: area.title || 'Auf einen Blick',
+            title: areaTitle,
+            facts: { title: areaTitle, entries: (area.entries || []).map((e) => stripHtml(e.text)).filter(Boolean) },
             detail: clip(entriesText, 240),
             text: `${area.title || 'Auf einen Blick'}: ${clip(entriesText, 500)}`,
             url: '/vita#persoenliche-daten',
             keywords: `${area.title || ''} ${entriesText} auf einen blick persönliche daten überblick`,
+        });
+    }
+
+    // Persönliche Infos (nur aktive, für den Assistenten freigegebene)
+    for (const p of getPersonalInfosFor('assistant')) {
+        const domain = p.kind === 'domain';
+        const label = domain ? 'Branchenwissen' : 'Engagement & Interessen';
+        const meta = [p.role, p.period].filter(Boolean).join(', ');
+        const body = [p.description, p.takeaway].map((x) => stripHtml(x)).filter(Boolean).join(' ');
+        chunks.push({
+            id: `personal-${p.id}`,
+            kind: domain ? 'branche' : 'persoenlich',
+            title: `${p.title}${meta ? ` · ${meta}` : ''}`,
+            detail: clip(body || meta || p.title, 260),
+            text: `${label}: ${p.title}${meta ? ` (${meta})` : ''}. ${clip(body, 500)}`.trim(),
+            url: '/about-me#abseits-vom-code',
+            facts: { title: p.title, role: p.role || '', period: p.period || '', description: stripHtml(p.description), takeaway: stripHtml(p.takeaway) },
+            keywords: `${p.title} ${p.role || ''} ${p.keywords || ''} ${domain
+                ? 'branche branchen branchenwissen branchenkenntnis domain fachwissen hintergrund ausbildung beruf vorher frueher'
+                : 'hobby hobbys freizeit privat interessen interesse ehrenamt engagement verein sport ausgleich'}`,
         });
     }
 
