@@ -128,8 +128,11 @@ export const pageContent = [
                 headline: "Moin und herzlich willkommen",
                 subline: "Entwickler mit Designhintergrund – das Beste aus beiden Welten",
                 textBox: "Ich habe das Privileg, mein Hobby zum Beruf gemacht zu haben – seit über 15 Jahren. Heute liegt mein Schwerpunkt auf der Entwicklung von E-Commerce-Lösungen mit Shopware 6 (Plugins, Apps und Storefront-Themes) sowie modernen Web-Apps mit JavaScript, React und Next.js. Dazu PHP/Symfony, REST-APIs, Git und Docker.<br />Mein Ursprung als Mediengestalter für Digital und Print ist dabei kein Ballast, sondern mein Vorteil: Ich verstehe nicht nur den Code, sondern auch Design, UX und die Sicht der Nutzer.<br />Durch Ausbildung, Weiterbildungen und kontinuierliches Lernen halte ich mein Wissen aktuell – und bleibe auch bei hohem Arbeitsaufkommen strukturiert und fokussiert.",
-                imageUrl: "/svg/work_at_home.svg",
-                imageAlt: "Illustration: Entwickler am Schreibtisch mit zwei Monitoren",
+                imageUrl: "/img/rene-portrait.jpg",
+                imageAlt: "René van Dinter, Shopware- und Web-Entwickler",
+                // Foto statt Illustration: Karte mit Rundung/Schatten + KI-Kennzeichnung.
+                imagePhoto: { width: 1365, height: 1024 },
+                imageCaption: "KI-optimiert",
                 imagePos: "",
             },
             {
