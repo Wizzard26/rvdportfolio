@@ -33,74 +33,6 @@ function ensureColumn(database, table, column, definition) {
     if (!exists) database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
 
-// Einmalig beim ersten Start nach dem Deploy: beschreibende Alt-Texte für die
-// bekannten Showcase-Bilder (Dateiname → Text). Nur leere Felder, danach nie
-// wieder (Flag in settings) — spätere Änderungen im Admin bleiben unberührt.
-const SHOWCASE_ALTS = {
-    'calc-01-dashboard.png': 'Calculator Builder: Dashboard',
-    'calc-02-overview.png': 'Calculator Builder: Rechner-Übersicht',
-    'calc-03-builder-fields.png': 'Calculator Builder: Feld-Builder mit Live-Vorschau',
-    'calc-04-formulas.png': 'Calculator Builder: Formel-Editor mit Test-Panel',
-    'calc-06-output.png': 'Calculator Builder: Ergebnis-Baukasten',
-    'calc-07-settings.png': 'Calculator Builder: Einstellungen',
-    'calc-08-inquiries.png': 'Calculator Builder: Angebotsanfragen',
-    'calc-09-inquiry-detail.png': 'Calculator Builder: Anfrage-Detail',
-    'calc-10-storefront-gallery.png': 'Calculator Builder: Storefront-Galerie',
-    'calc-11-storefront-fenstertausch.png': 'Calculator Builder: Storefront – Fenstertausch-Rechner',
-    'gridswapbox.jpg': 'Shopware-Erlebniswelt: zwei versetzte Text-Bild-Boxen mit Button',
-    'textimageslider.jpg': 'Shopware-Erlebniswelt mit Text-Bild-Slider und Seitenzähler',
-    'videotextbanner.jpg': 'Shopware-Banner mit Hintergrundvideo, Überschrift, Text und Button',
-    'chatbot4you.jpg': 'Titelgrafik Shopware-5-Plugin: Chatbot4You-Integration mit Chatbot und Smartphone-Chat',
-    'Recipelist.jpg': 'Titelgrafik Shopware-5-Plugin: Rezeptdatenbank mit Zutatenrechner',
-    'videoelement.jpg': 'Shopware-Videoelement mit Player-Steuerung',
-    'sharebox-open.jpg': 'Shopware-Kategorie-Element mit geöffneten Teilen-Buttons für soziale Netzwerke',
-    'futterrechner.jpg': 'Produkt-Futterrechner: Eingabe des Tiergewichts und Tabelle mit Tagesmengen je Futtermittel',
-    'fm_futtercalc.jpg': 'Barf-Futterrechner mit Nährstoff-Eingaben und Ergebnistabelle',
-};
-
-function seedShowcaseAlts(database) {
-    const FLAG = 'showcase_alts_v1';
-    if (database.prepare('SELECT 1 FROM settings WHERE skey = ?').get(FLAG)) return;
-    const proj = database.prepare("UPDATE showcase_projects SET media_alt = ? WHERE media_alt = '' AND (media = ? OR media LIKE ? OR media LIKE ?)");
-    const img = database.prepare("UPDATE showcase_images SET alt = ? WHERE alt = '' AND (image = ? OR image LIKE ? OR image LIKE ?)");
-    database.transaction(() => {
-        for (const [file, alt] of Object.entries(SHOWCASE_ALTS)) {
-            // Pfad aus /img/… oder Upload (/media/<Zeitstempel>-<Name>).
-            proj.run(alt, file, `%/${file}`, `%-${file}`);
-            img.run(alt, file, `%/${file}`, `%-${file}`);
-        }
-        database.prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)').run(FLAG, String(Date.now()));
-    })();
-}
-
-// Einmalige Rechtschreib-Korrekturen in der Vita (exakte Teilstrings, nur einmal
-// per Flag) — die Vita wird im Admin gepflegt, der Seed in vita.js greift nur bei
-// leerer Tabelle.
-const VITA_FIXES = [
-    ['Theme und Modulentwicklung', 'Theme- und Modulentwicklung'],
-    ['React.Js / Next.Js', 'React.js / Next.js'],
-    ['React/Next.Js', 'React/Next.js'],
-    ['React/Next.JS', 'React/Next.js'],
-    ['Wordpress', 'WordPress'],
-    ['sowie der Modularisierung durch Funktionen wird die vertiefte Administration der Datenbank MySQL Planung und Umsetzung einer komplexen Internetanwendung, Objektorientierte Anwendung mit Datenbankanbindung',
-        'sowie der Modularisierung durch Funktionen folgen die Administration von MySQL-Datenbanken, die Planung und Umsetzung einer komplexen Webanwendung und objektorientierte Programmierung mit Datenbankanbindung.'],
-];
-
-function fixVitaTypos(database) {
-    const FLAG = 'vita_typos_v1';
-    if (database.prepare('SELECT 1 FROM settings WHERE skey = ?').get(FLAG)) return;
-    database.transaction(() => {
-        for (const [from, to] of VITA_FIXES) {
-            database.prepare('UPDATE vita_stations SET title = REPLACE(title, ?, ?), description = REPLACE(description, ?, ?) WHERE title LIKE ? OR description LIKE ?')
-                .run(from, to, from, to, `%${from}%`, `%${from}%`);
-            database.prepare('UPDATE vita_area_entries SET text = REPLACE(text, ?, ?) WHERE text LIKE ?').run(from, to, `%${from}%`);
-        }
-        // „Zeugniss“ steckt auch in „Zeugnisse“ → nur der exakte Eintrag.
-        database.prepare("UPDATE vita_area_entries SET text = 'IBB Zeugnis' WHERE text = 'IBB Zeugniss'").run();
-        database.prepare('INSERT INTO settings (skey, svalue) VALUES (?, ?)').run(FLAG, String(Date.now()));
-    })();
-}
-
 function migrate(database) {
     database.exec(`
         CREATE TABLE IF NOT EXISTS vita_stations (
@@ -613,11 +545,9 @@ function migrate(database) {
     ensureColumn(database, 'showcase_images', 'autoplay', 'INTEGER NOT NULL DEFAULT 1');
     ensureColumn(database, 'gallery_items', 'is_active', 'INTEGER NOT NULL DEFAULT 1');
     // Alt-Texte (Barrierefreiheit/SEO): Projektbild und einzelne Galerie-/Slider-Bilder.
-    // Leer → Fallback auf den Projekttitel (Hero) bzw. dekorativ (Thumbnails).
+    // Leer → Fallback auf den Projekttitel (Hero) bzw. dekorativ (Thumbnails). Pflege im Admin.
     ensureColumn(database, 'showcase_projects', 'media_alt', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'showcase_images', 'alt', "TEXT NOT NULL DEFAULT ''");
-    seedShowcaseAlts(database);
-    fixVitaTypos(database);
     // Sandbox-Felder für den JavaScript-Tab (Phase B) nachrüsten.
     ensureColumn(database, 'showcase_projects', 'sandbox_html', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'showcase_projects', 'sandbox_css', "TEXT NOT NULL DEFAULT ''");
