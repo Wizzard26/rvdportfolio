@@ -26,7 +26,17 @@ export default function Teaser({pageName, className, headingLevel = 1, afterText
                         <Reveal as="p" delay={0.4} dangerouslySetInnerHTML={{ __html: teaser.textBox }} />
                         {afterText}
                     </div>
-                    {teaser.imageUrl &&
+                    {teaser.imageUrl && teaser.imagePhoto &&
+                        <div className="col-12 col-lg-6">
+                            <figure className="teaser-photo">
+                                <Image className="teaser-photo-img" src={teaser.imageUrl} alt={teaser.imageAlt}
+                                       width={teaser.imagePhoto.width} height={teaser.imagePhoto.height}
+                                       sizes="(min-width: 1024px) 680px, 100vw" />
+                                {teaser.imageCaption && <figcaption>{teaser.imageCaption}</figcaption>}
+                            </figure>
+                        </div>
+                    }
+                    {teaser.imageUrl && !teaser.imagePhoto &&
                         <div className="col-12 col-lg-6">
                             <Image className="content-float-svg" src={teaser.imageUrl} alt={teaser.imageAlt} width={900} height={900} />
                         </div>
