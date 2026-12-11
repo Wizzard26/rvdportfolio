@@ -109,7 +109,11 @@ function fields(data) {
 export function createPost(data) {
     const db = getContentDb();
     const f = fields(data);
-    const max = db.prepare('SELECT COALESCE(MAX(sort_order), -1) AS m FROM content_posts WHERE type = ?').get(f.type).m;
+    // Blog: neuester Beitrag oben (vor den bisher ersten), ohne andere Positionen
+    // anzufassen. Doku-Seiten werden weiterhin hinten angehängt.
+    const pos = f.type === 'blog'
+        ? db.prepare("SELECT COALESCE(MIN(sort_order), 1) - 1 AS p FROM content_posts WHERE type = 'blog'").get().p
+        : db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS p FROM content_posts WHERE type = ?').get(f.type).p;
     return db.prepare(`
         INSERT INTO content_posts
             (type, slug, title, subline, teaser, body, category, author, image,
@@ -117,7 +121,7 @@ export function createPost(data) {
         VALUES
             (@type, @slug, @title, @subline, @teaser, @body, @category, @author, @image,
              @doc_group, @parent_id, @space_id, @published_at, @is_active, @ai_image, @sort_order, @updated_at)
-    `).run({ ...f, sort_order: max + 1 }).lastInsertRowid;
+    `).run({ ...f, sort_order: pos }).lastInsertRowid;
 }
 
 export function updatePost(id, data) {
