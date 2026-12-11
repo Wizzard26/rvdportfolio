@@ -166,17 +166,17 @@ export default function Home() {
 
                 <section>
                     <div className="content-inner">
-                        <h2 className={`${roboto.className} is--centered`}>Möchten Sie sich meinem Bewerbungsprozess stellen?</h2>
+                        <h2 className={`${roboto.className} is--centered`}>Drehen wir den Spieß um: Diesmal bewerben Sie sich bei mir.</h2>
                         <p className="is--centered" style={{ maxWidth: '760px', margin: '0 auto 28px' }}>
-                            Was halten Sie von einem Perspektivwechsel? Bewerben Sie sich einfach bei mir und beantworten
-                            Sie mir ein paar Fragen. Kein Muss, keine Formalität – nur ein Angebot auf Augenhöhe.
+                            Statt Anschreiben und Lebenslauf von mir: ein paar Fragen an Sie – zu Position, Team und
+                            Rahmenbedingungen. Alles optional, in rund fünf Minuten erledigt. So wissen wir beide schnell, ob es passt.
                         </p>
                         <div className="home-cta-actions row" style={{ justifyContent: 'center' }}>
                             <Button
                                 href="/angebot"
                                 title="Ihr Angebot an mich"
                                 style="primary"
-                                text="Bewerben Sie sich bei mir"
+                                text="Angebot machen"
                             />
                         </div>
                     </div>

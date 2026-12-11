@@ -64,7 +64,7 @@ export default function OfferForm() {
                 <div className={styles.grid}>
                     <label className={styles.field}><span>Firma *</span>
                         <input name="company" required defaultValue={v.company || ''} placeholder="Musterfirma GmbH" /></label>
-                    <label className={styles.field}><span>Ansprechpartner:in</span>
+                    <label className={styles.field}><span>Ansprechpartner</span>
                         <input name="contact" defaultValue={v.contact || ''} placeholder="Ihr Name" /></label>
                     <label className={styles.field}><span>E-Mail *</span>
                         <input type="email" name="email" required defaultValue={v.email || ''} placeholder="sie@musterfirma.de" /></label>
