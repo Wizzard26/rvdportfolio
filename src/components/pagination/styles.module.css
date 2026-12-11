@@ -30,9 +30,7 @@
     font-size: 18px;
 }
 
-/* Dark Mode: helle Pills kippen (Light-Look bleibt unverändert). */
-@media (prefers-color-scheme: dark) {
-    .paginationUlLi { background-color: var(--dark-light); }
-    .paginationUlLi:hover,
-    .active { background-color: var(--primary); color: var(--fontlight); }
-}
+/* Dark Mode (nur per html[data-theme="dark"], derzeit aus): helle Pills kippen. */
+:global(html[data-theme="dark"]) .paginationUlLi { background-color: var(--dark-light); }
+:global(html[data-theme="dark"]) .paginationUlLi:hover,
+:global(html[data-theme="dark"]) .active { background-color: var(--primary); color: var(--fontlight); }
