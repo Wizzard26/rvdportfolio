@@ -132,7 +132,7 @@ export const pageContent = [
                 imageAlt: "René van Dinter, Shopware- und Web-Entwickler",
                 // Foto statt Illustration: Karte mit Rundung/Schatten + KI-Kennzeichnung.
                 imagePhoto: { width: 1365, height: 1024 },
-                imageCaption: "Porträt KI-bearbeitet auf Basis eines eigenen Fotos",
+                imageCaption: "KI-optimiert",
                 imagePos: "",
             },
             {
