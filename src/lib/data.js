@@ -224,9 +224,9 @@ export const pageContent = [
         section: [
             {
                 name: "teaser",
-                headline: "Trauen Sie sich, meinen Bewerbungsprozess zu bestehen?",
-                subline: "Bewerben Sie sich bei mir – ein Perspektivwechsel auf Augenhöhe",
-                textBox: "Sie suchen jemanden wie mich?<br/>Dann machen Sie mir Ihr Angebot – und beantworten Sie einmal die Fragen, die sonst ich beantworten müsste.<br/><br/>Kein Muss und keine Formalität, sondern ein ehrlicher Perspektivwechsel auf Augenhöhe. Wer sich traut, hebt sich schon beim ersten Kontakt ab."
+                headline: "Drehen wir den Spieß um",
+                subline: "Ihr Angebot an mich – ein Perspektivwechsel auf Augenhöhe",
+                textBox: "Sie suchen jemanden wie mich? Dann beantworten Sie einmal die Fragen, die sonst ich beantworten müsste. Nur Firma und E-Mail sind Pflicht, alles andere ist freiwillig. Je mehr Sie verraten, desto konkreter kann ich antworten. Wer sich die Zeit nimmt, hebt sich schon beim ersten Kontakt ab."
             }
         ]
     }

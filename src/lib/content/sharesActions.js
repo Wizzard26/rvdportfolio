@@ -191,7 +191,7 @@ export async function submitAppointmentAction(formData) {
     revalidate();
     const list = slots.map((s) => `<li>${esc(s.replace('T', ' '))} Uhr</li>`).join('');
     const rows = [
-        contact && `<p><strong>Ansprechpartner:in:</strong> ${esc(contact)}</p>`,
+        contact && `<p><strong>Ansprechpartner:</strong> ${esc(contact)}</p>`,
         people && `<p><strong>Weitere Teilnehmer:</strong> ${esc(people)}</p>`,
         message && `<blockquote>${esc(message)}</blockquote>`,
     ].filter(Boolean).join('');
