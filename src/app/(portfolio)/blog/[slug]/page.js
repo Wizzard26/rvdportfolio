@@ -8,6 +8,7 @@ import Markdown from "@/components/blog/Markdown";
 import JsonLd from "@/components/seo/JsonLd";
 import { pageMetadata, blogPostingSchema, breadcrumbSchema, ogImageUrl } from "@/lib/seo";
 import { getPostBySlug } from "@/lib/content/postsStore";
+import { isPostLive } from "@/lib/publishDate";
 import { toIsoDate, formatGermanDate } from "@/lib/dateFormat";
 
 // Server-Component: eigene Metadaten pro Beitrag. Inhalte kommen aus content.db
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }) {
     const { slug } = await params;
     const entry = getPostBySlug('blog', slug);
 
-    if (!entry) {
+    if (!isPostLive(entry)) {
         return pageMetadata({
             title: 'Beitrag nicht gefunden',
             description: 'Dieser Beitrag existiert nicht.',
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }) {
 export default async function Slug({ params }) {
     const { slug } = await params;
     const entry = getPostBySlug('blog', slug);
-    if (!entry || !entry.is_active) notFound();
+    if (!isPostLive(entry)) notFound(); // Entwurf oder noch nicht fällig → 404
     const { title, subline, image, teaser, body, author, published_at, ai_image } = entry;
     const isoDate = toIsoDate(published_at);
 

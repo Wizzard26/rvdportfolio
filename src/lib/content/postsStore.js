@@ -1,3 +1,4 @@
+import { berlinToday, isPostLive } from '@/lib/publishDate';
 import { getContentDb } from './db';
 import { blogEntries } from '@/lib/blog';
 import { ensureBlogSeeded, ensureDocsSeeded } from './seedBlogDocs';
@@ -60,15 +61,18 @@ export function seedPostsIfEmpty() {
     run(blogEntries);
 }
 
-// Alle Beiträge eines Typs, nach sort_order. `publicOnly` blendet Entwürfe aus.
+// Alle Beiträge eines Typs, nach sort_order. `publicOnly` blendet Entwürfe aus,
+// beim Blog zusätzlich Beiträge, deren Veröffentlichungsdatum noch nicht erreicht ist.
 export function getPosts({ type = 'blog', publicOnly = false } = {}) {
     const db = getContentDb();
     seedPostsIfEmpty();
     if (type === 'doc') ensureDocsSeeded(); else ensureBlogSeeded();
     const active = publicOnly ? 'AND is_active = 1' : '';
-    return db.prepare(
+    const today = berlinToday();
+    const rows = db.prepare(
         `SELECT * FROM content_posts WHERE type = ? ${active} ORDER BY sort_order, id`,
     ).all(type).map(hydrate);
+    return publicOnly && type === 'blog' ? rows.filter((p) => isPostLive(p, today)) : rows;
 }
 
 export function getPost(id) {
@@ -109,7 +113,11 @@ function fields(data) {
 export function createPost(data) {
     const db = getContentDb();
     const f = fields(data);
-    const max = db.prepare('SELECT COALESCE(MAX(sort_order), -1) AS m FROM content_posts WHERE type = ?').get(f.type).m;
+    // Blog: neuester Beitrag oben (vor den bisher ersten), ohne andere Positionen
+    // anzufassen. Doku-Seiten werden weiterhin hinten angehängt.
+    const pos = f.type === 'blog'
+        ? db.prepare("SELECT COALESCE(MIN(sort_order), 1) - 1 AS p FROM content_posts WHERE type = 'blog'").get().p
+        : db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS p FROM content_posts WHERE type = ?').get(f.type).p;
     return db.prepare(`
         INSERT INTO content_posts
             (type, slug, title, subline, teaser, body, category, author, image,
@@ -117,7 +125,7 @@ export function createPost(data) {
         VALUES
             (@type, @slug, @title, @subline, @teaser, @body, @category, @author, @image,
              @doc_group, @parent_id, @space_id, @published_at, @is_active, @ai_image, @sort_order, @updated_at)
-    `).run({ ...f, sort_order: max + 1 }).lastInsertRowid;
+    `).run({ ...f, sort_order: pos }).lastInsertRowid;
 }
 
 export function updatePost(id, data) {
