@@ -19,7 +19,10 @@ export default function BlogArticle ({blogEntry, button = false, articleCols = '
             className={`${styles.blogEntryBox} ${articleCols} `} >
             <div className={`${styles.blogImageContainer}`}>
                 {blogEntry.ai_image ? <AiBadge /> : null}
-                <Link className={styles.blogImageLink} href={`/blog/${blogEntry.slug}`} >
+                {/* Dekorativer Zweitlink zum selben Ziel wie der Titel: aus Screenreader
+                    und Tab-Reihenfolge genommen (kein namenloser/doppelter Link). */}
+                <Link className={styles.blogImageLink} href={`/blog/${blogEntry.slug}`}
+                      aria-hidden="true" tabIndex={-1}>
                     <Image className={`${styles.blogEntryImage}`} src={imageSrc(blogEntry.image)} width={640} height={360} alt="" />
                 </Link>
             </div>
