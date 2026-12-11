@@ -29,7 +29,7 @@ export default function HeroContent({ pageName, imgPos, txtPos, asMainHeading = 
     return (
         <>
             {(hero?.imgUrl || hero?.headline) && (
-                <section className={`${styles.heroContainer}`}>
+                <section className={`${styles.heroContainer} ${hero?.softOnMobile ? styles.heroSoft : ''}`}>
                     {hero?.imgUrl && (
                         <Image
                             className={`${styles.heroContainerImg} ${position}`}

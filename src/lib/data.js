@@ -4,6 +4,7 @@ export const heroContent = [
         imgUrl: "/img/hero_home.jpg",
         imgAlt: "",
         textBoxBg: false,
+        softOnMobile: true, // heller Verlauf hinter dem Text auf Mobil (Lesbarkeit)
         headline: "Shopware-6-Entwickler & Web-Developer mit Designhintergrund",
         headSubline: "Ich entwickle E-Commerce-Lösungen, Plugins und moderne Web-Apps – sauber, durchdacht und benutzerfreundlich.",
         listHeadline: "Womit ich arbeite:",
