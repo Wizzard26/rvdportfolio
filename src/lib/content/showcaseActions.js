@@ -75,6 +75,7 @@ function parseCommon(formData) {
         sandbox_html: (formData.get('sandbox_html') || '').toString(),
         sandbox_css: (formData.get('sandbox_css') || '').toString(),
         sandbox_js: (formData.get('sandbox_js') || '').toString(),
+        media_alt: (formData.get('media_alt') || '').toString().trim(),
         is_active: formData.get('is_active') ? 1 : 0,
     };
 }

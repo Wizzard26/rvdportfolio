@@ -55,7 +55,7 @@ export default function MediaThumb({ item, name = '', sizes = '45vw' }) {
             {item.ai_image ? <span aria-hidden="true"><AiBadge /></span> : null}
             <Image
                 src={item.image}
-                alt={name}
+                alt={item.alt || name}
                 fill
                 sizes={sizes}
                 style={{ objectFit: 'cover' }}

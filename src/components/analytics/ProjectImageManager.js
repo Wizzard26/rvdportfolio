@@ -62,6 +62,10 @@ function EditPanel({ img, projectId, imageOptions, onClose }) {
                     )}
                 </div>
             )}
+            {kind === 'image' && (
+                <label className="an-field"><span>Alt-Text <span className="an-muted">(was ist zu sehen? leer = dekorativ bzw. Projekttitel)</span></span>
+                    <input name="alt" defaultValue={img.alt || ''} maxLength={200} /></label>
+            )}
             {kind === 'video' && (
                 <label className="an-field"><span>Video ersetzen <span className="an-muted">(MP4/WEBM, max. 25 MB)</span></span>
                     <input type="file" name="video" accept="video/mp4,video/webm" /></label>
@@ -103,7 +107,7 @@ function RowInner({ img, projectId, editing, onToggleEdit }) {
     const kind = itemKind(img);
     const info = kind === 'embed' ? embedInfo(img.image) : null;
     const title = kind === 'embed' ? `${info?.provider || 'Embed'} · ${info?.id || ''}` : (img.image || '').split('/').pop();
-    const sub = [KIND_LABEL[kind], img.ai_image ? 'KI' : null, (kind !== 'image' && img.autoplay) ? 'Autoplay' : null].filter(Boolean).join(' · ');
+    const sub = [KIND_LABEL[kind], kind === 'image' ? (img.alt ? `Alt: ${img.alt}` : 'kein Alt-Text') : null, img.ai_image ? 'KI' : null, (kind !== 'image' && img.autoplay) ? 'Autoplay' : null].filter(Boolean).join(' · ');
     return (
         <>
             <Thumb img={img} />

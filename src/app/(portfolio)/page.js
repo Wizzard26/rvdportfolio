@@ -80,11 +80,11 @@ export default function Home() {
                             <div className="col-12 col-md-6">
                                 <div className="mail-content contact-links">
                                     <span className="title">{ conData.maillabel }</span>
-                                    <Link href={ conData.maillink } title={ conData.mailtitle }>{ conData.mail }</Link>
+                                    <Link href={ conData.maillink }>{ conData.mail }</Link>
                                 </div>
                                 <div className="phone-content contact-links">
                                     <span className="title">{ conData.tellabel }</span>
-                                    <Link href={ conData.tellink } title={ conData.teltitle }>{ conData.tel }</Link>
+                                    <Link href={ conData.tellink }>{ conData.tel }</Link>
                                 </div>
                             </div>
                             <div className="col-12 col-md-6 contact-button">

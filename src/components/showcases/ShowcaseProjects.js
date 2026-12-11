@@ -27,7 +27,7 @@ function isUpload(src) {
 }
 
 function Media({ project }) {
-    const { media_type, media, name } = project;
+    const { media_type, media, name, media_alt } = project;
 
     if (media_type === 'component') {
         const Comp = COMPONENTS[media];
@@ -49,7 +49,7 @@ function Media({ project }) {
         return (
             <span style={{ position: 'relative', display: 'block' }}>
                 {project.ai_image ? <AiBadge /> : null}
-                <Image className={styles.imageAuto} src={media} alt={name}
+                <Image className={styles.imageAuto} src={media} alt={media_alt || name}
                        width={500} height={500} unoptimized={isUpload(media)} />
             </span>
         );
@@ -105,7 +105,7 @@ function CompactCard({ project }) {
             <div className={`${styles.imageRatio}`} style={{ position: 'relative' }}>
                 {project.ai_image ? <AiBadge /> : null}
                 {project.media && (
-                    <Image className={`${styles.imageAuto}`} src={project.media} alt={project.name}
+                    <Image className={`${styles.imageAuto}`} src={project.media} alt={project.media_alt || project.name}
                            width={500} height={500} unoptimized={isUpload(project.media)} />
                 )}
             </div>

@@ -30,7 +30,7 @@ export function getProjectImage(id) {
 }
 
 // Einzelnes Item bearbeiten (nur übergebene Felder ändern).
-export function updateProjectImage(id, { image, ai_image, kind, autoplay } = {}) {
+export function updateProjectImage(id, { image, ai_image, kind, autoplay, alt } = {}) {
     const db = getContentDb();
     const row = db.prepare('SELECT * FROM showcase_images WHERE id = ?').get(Number(id));
     if (!row) return;
@@ -39,9 +39,10 @@ export function updateProjectImage(id, { image, ai_image, kind, autoplay } = {})
         ai_image: ai_image != null ? (ai_image ? 1 : 0) : row.ai_image,
         kind: kind && KINDS.has(kind) ? kind : row.kind,
         autoplay: autoplay != null ? (autoplay ? 1 : 0) : row.autoplay,
+        alt: alt != null ? String(alt).trim().slice(0, 200) : row.alt,
     };
-    db.prepare('UPDATE showcase_images SET image=?, ai_image=?, kind=?, autoplay=?, updated_at=? WHERE id=?')
-        .run(next.image, next.ai_image, next.kind, next.autoplay, Date.now(), Number(id));
+    db.prepare('UPDATE showcase_images SET image=?, ai_image=?, kind=?, autoplay=?, alt=?, updated_at=? WHERE id=?')
+        .run(next.image, next.ai_image, next.kind, next.autoplay, next.alt, Date.now(), Number(id));
 }
 
 export function setImageAi(id, ai) {

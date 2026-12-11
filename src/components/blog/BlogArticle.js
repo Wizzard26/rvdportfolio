@@ -20,7 +20,7 @@ export default function BlogArticle ({blogEntry, button = false, articleCols = '
             <div className={`${styles.blogImageContainer}`}>
                 {blogEntry.ai_image ? <AiBadge /> : null}
                 <Link className={styles.blogImageLink} href={`/blog/${blogEntry.slug}`} >
-                    <Image className={`${styles.blogEntryImage}`} src={imageSrc(blogEntry.image)} title={`${blogEntry.title}`} width={640} height={360} alt={`${blogEntry.title}`} />
+                    <Image className={`${styles.blogEntryImage}`} src={imageSrc(blogEntry.image)} width={640} height={360} alt="" />
                 </Link>
             </div>
 

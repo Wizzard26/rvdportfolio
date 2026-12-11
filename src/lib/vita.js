@@ -67,7 +67,7 @@ export const vitaEntries = [
         "id": 9,
         "title": "Weiterbildung - Certified PHP Developer",
         "company": "alfatraining Bildungszentrum GmbH",
-        "description": "Programmierung von dynamischen Webseiten. Aufbauend auf Syntax, Steuerung der Programme durch Kontrollstrukturen, Integration von HTML und PHP sowie der Modularisierung durch Funktionen wird die vertiefte Administration der Datenbank MySQL Planung und Umsetzung einer komplexen Internetanwendung, Objektorientierte Anwendung mit Datenbankanbindung",
+        "description": "Programmierung von dynamischen Webseiten. Aufbauend auf Syntax, Steuerung der Programme durch Kontrollstrukturen, Integration von HTML und PHP sowie der Modularisierung durch Funktionen folgen die Administration von MySQL-Datenbanken, die Planung und Umsetzung einer komplexen Webanwendung und objektorientierte Programmierung mit Datenbankanbindung.",
         "start": "07/2021",
         "end": "09/2021"
     },
@@ -75,7 +75,7 @@ export const vitaEntries = [
         "id": 10,
         "title": "Freelancer Webdesigner / Developer",
         "company": "Gambit24 Media Solution",
-        "description": "Freiberuflicher Web- und Grafikdesigner, Developer und Projektmanager für Contao-, Wordpress- und Shopware-Projekte. Entwicklung von Layouts, Corporate Designs und Logos sowie von Plugins und Webapplikationen. Projektanalysen, Planung und Kommunikation mit den Stakeholdern – inklusive Budgetplanung im Blick.",
+        "description": "Freiberuflicher Web- und Grafikdesigner, Developer und Projektmanager für Contao-, WordPress- und Shopware-Projekte. Entwicklung von Layouts, Corporate Designs und Logos sowie von Plugins und Webapplikationen. Projektanalysen, Planung und Kommunikation mit den Stakeholdern – inklusive Budgetplanung im Blick.",
         "start": "01/2022",
         "end": "Now"
     },
@@ -89,7 +89,7 @@ export const vitaEntries = [
     },
     {
         "id": 12,
-        "title": "Weiterbildung - Web-Developer React.Js / Next.Js",
+        "title": "Weiterbildung - Web-Developer React.js / Next.js",
         "company": "neue fische",
         "description": "Programmierung von Single-Page-Applications mit React.js und Next.js. Vertiefende Übungen zur funktionalen Programmierung, Verwendung von Hooks, Routing, State-Management und Controlled Components. Backend-Erstellung mit Node, RESTful APIs, Routing, DB-Schemas und Models mit MongoDB und Mongoose, Deployment mit GitHub und Vercel. Erstellung eines digitalen Gesellenstücks.",
         "start": "02/2023",
@@ -107,7 +107,7 @@ export const vitaEntries = [
         "id": 14,
         "title": "eCommerce Developer",
         "company": "digidesk – media solutions",
-        "description": "Theme und Modulentwicklung Shopware 6 und Oxid Visual CMS Anpassungen. Wartung, Planung und Aufwandsschätzungen, Bearbeitung von Tickets und Kundenaufträgen. Konfiguration und Installation von Shopware 6 und Oxid CMS",
+        "description": "Theme- und Modulentwicklung Shopware 6 und Oxid Visual CMS Anpassungen. Wartung, Planung und Aufwandsschätzungen, Bearbeitung von Tickets und Kundenaufträgen. Konfiguration und Installation von Shopware 6 und Oxid CMS",
         "start": "08/2024",
         "end": "12/2024"
     },
@@ -227,7 +227,7 @@ export const vitaPersonal =  [
             },
             {
                 "id": 3,
-                "entry": "neue fische: Web-Developer React/Next.Js"
+                "entry": "neue fische: Web-Developer React/Next.js"
             }
         ]
     },
@@ -284,7 +284,7 @@ export const vitaPersonal =  [
         "entries": [
             {
                 "id": 1,
-                "entry": "IBB Zeugniss",
+                "entry": "IBB Zeugnis",
                 "link": "/document/ibb-cert.pdf"
             },
             {

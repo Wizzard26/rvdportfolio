@@ -12,8 +12,8 @@ export default function ShowSwitch({cases, setCases}) {
     return (
         <div className="switch-btn">
             <span className={cases === 'shopware' ? 'active btn btn--primary-full' : 'btn btn--primary'} onClick={() => switchTo('shopware', 'Shopware')}>Shopware</span>
-            <span className={cases === 'react' ? 'active btn btn--primary-full' : 'btn btn--primary'} onClick={() => switchTo('react', 'NextJs / React')}>NextJs / React</span>
-            <span className={cases === 'codejs' ? 'active btn btn--primary-full' : 'btn btn--primary'} onClick={() => switchTo('codejs', 'Javascript')}>Javascript</span>
+            <span className={cases === 'react' ? 'active btn btn--primary-full' : 'btn btn--primary'} onClick={() => switchTo('react', 'Next.js / React')}>Next.js / React</span>
+            <span className={cases === 'codejs' ? 'active btn btn--primary-full' : 'btn btn--primary'} onClick={() => switchTo('codejs', 'JavaScript')}>JavaScript</span>
             <span className={cases === 'layouts' ? 'active btn btn--primary-full' : 'btn btn--primary'} onClick={() => switchTo('layouts', 'Grafik und Webdesign')}>Grafik und Webdesign</span>
         </div>
     )

@@ -94,7 +94,7 @@ export default function Lightbox({ images, index, onClose, onIndex }) {
                         <Image
                             className={styles.img}
                             src={cur.image}
-                            alt=""
+                            alt={cur.alt || ''}
                             fill
                             sizes="92vw"
                             style={{ objectFit: 'contain' }}

@@ -8,6 +8,8 @@ import { track } from "@/lib/analytics/track";
 export default function Button({href = '/', title = '', classname = '', style = '', text = '', isDownload = false} ) {
     const btnStyle = `btn--${style}`;
     const label = text || title || href;
+    // title nur, wenn er mehr sagt als der sichtbare Text (sonst doppelt vorgelesen).
+    const extraTitle = title && title.trim().toLowerCase() !== String(text).trim().toLowerCase() ? title : undefined;
 
     const handleClick = () => {
         track('cta', { name: label, meta: { href, download: isDownload } });
@@ -19,7 +21,7 @@ export default function Button({href = '/', title = '', classname = '', style = 
                 ? <a
                     href={href}
                     className={`${roboto_condensed.className} btn ${btnStyle ? btnStyle : ''} ${classname}`}
-                    title={title}
+                    title={extraTitle}
                     download={title}
                     onClick={handleClick}
                 >
@@ -28,7 +30,7 @@ export default function Button({href = '/', title = '', classname = '', style = 
                 : <Link
                     href={href}
                     className={`${roboto_condensed.className} btn ${btnStyle ? btnStyle : ''} ${classname}`}
-                    title={title}
+                    title={extraTitle}
                     onClick={handleClick}>
                     {text}
                 </Link>

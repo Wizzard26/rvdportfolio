@@ -39,15 +39,15 @@ export default function ShowcaseClient({ shopwareProjects = [], reactProjects = 
         <main className="main-content">
             <section>
                 <div className="content-inner">
-                    <h1 className={`${roboto_condensed.className}`}>Showcase Referenzen und Case Studys</h1>
+                    <h1 className={`${roboto_condensed.className}`}>Case Studies</h1>
                     <div className={`row`}>
                         <div className={`col-12 col-md-6`}>
                             <h2 className={`${ranga.className}`}>Referenzen, Auftragsarbeiten und Fingerübungen</h2>
-                            <p>Hier finden Sie arbeiten, welche ich in den letzten Jahren angefertigt habe. Diese
-                                enstanden für Wettbewerbe, freie Mitarbeit bei verschiedenen Agenturen, sowie in
+                            <p>Hier finden Sie Arbeiten, die ich in den letzten Jahren angefertigt habe. Diese
+                                entstanden für Wettbewerbe, freie Mitarbeit bei verschiedenen Agenturen sowie in
                                 meiner Festanstellung als Frontend-Entwickler.</p>
-                            <p>Die Sammlung besteht sowohl aus Auftragsarbeiten wie auch aus arbeiten welche einfach
-                                nur zu eigenen Trainingszwecke erstellt wurden.</p>
+                            <p>Die Sammlung besteht sowohl aus Auftragsarbeiten als auch aus Arbeiten, die einfach
+                                nur zu eigenen Trainingszwecken erstellt wurden.</p>
                         </div>
                         <div className={`col-12 col-md-6`}>
                             <ShowSwitch cases={cases} setCases={setCases} />

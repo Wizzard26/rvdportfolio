@@ -89,7 +89,7 @@ export default function Footer() {
                                     <Link href="https://www.linkedin.com/in/rene-van-dinter-6a5a2b14a/" target="_blank" aria-label="LinkedIn profile and portfolio"><BiLogoLinkedin /></Link>
                                     <Link href="https://www.xing.com/profile/Rene_vanDinter/cv" target="_blank" aria-label="Xing profile and business information"><BiLogoXing /></Link>
                                     <Link href="https://www.facebook.com/Wizzard26" target="_blank" aria-label="Facebook private profile life and sport"><BiLogoFacebook /></Link>
-                                    <Link href="https://www.instagram.com/rene.vandinter/" target="_blank" aria-label="Instagramm personal information and images"><BiLogoInstagram /></Link>
+                                    <Link href="https://www.instagram.com/rene.vandinter/" target="_blank" aria-label="Instagram personal information and images"><BiLogoInstagram /></Link>
                                 </SocialIcons>
                             </div>
                             <div className="col-12 col-md-6 col-xl-4 columns navigation">

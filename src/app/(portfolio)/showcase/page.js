@@ -11,9 +11,9 @@ import { getSetting } from "@/lib/content/settingsStore";
 export const dynamic = 'force-dynamic';
 
 export const metadata = pageMetadata({
-    title: 'Showcase – Referenzen & Case Studys',
+    title: 'Showcase – Referenzen & Case Studies',
     description:
-        'Ausgewählte Arbeiten von René van Dinter: Shopware-6-Plugins und Case Studys, React- und Next.js-Anwendungen, JavaScript-Demos sowie Layouts und Printdesign.',
+        'Ausgewählte Arbeiten von René van Dinter: Shopware-6-Plugins und Case Studies, React- und Next.js-Anwendungen, JavaScript-Demos sowie Layouts und Printdesign.',
     path: '/showcase',
 });
 
@@ -25,7 +25,7 @@ const collectionSchema = {
     '@type': 'CollectionPage',
     '@id': `${siteConfig.url}/showcase/#collectionpage`,
     url: `${siteConfig.url}/showcase`,
-    name: 'Showcase – Referenzen & Case Studys',
+    name: 'Showcase – Referenzen & Case Studies',
     description:
         'Ausgewählte Arbeiten aus Shopware-6-Entwicklung, React/Next.js, JavaScript sowie Grafik- und Webdesign.',
     inLanguage: siteConfig.lang,

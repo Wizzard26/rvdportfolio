@@ -166,7 +166,7 @@ export default function ContactForm() {
                             >
                                 <option value={'Herr'}>Herr</option>
                                 <option value={'Frau'}>Frau</option>
-                                <option value={'Diverse'}>Diverse</option>
+                                <option value={'Divers'}>Divers</option>
                             </select>
                             <label htmlFor={'title'}>Titel:</label>
                             <input

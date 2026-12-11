@@ -2,7 +2,7 @@ export const heroContent = [
     {
         sitename: "Home",
         imgUrl: "/img/hero_home.jpg",
-        imgAlt: "Welcome on my portfolio",
+        imgAlt: "",
         textBoxBg: false,
         headline: "Shopware-6-Entwickler & Web-Developer mit Designhintergrund",
         headSubline: "Ich entwickle E-Commerce-Lösungen, Plugins und moderne Web-Apps – sauber, durchdacht und benutzerfreundlich.",
@@ -29,17 +29,17 @@ export const heroContent = [
     {
         sitename: "AboutMe",
         imgUrl: "/img/hero_aboutme.jpg",
-        imgAlt: "thats me",
+        imgAlt: "René van Dinter",
         textBoxBg: true,
         headline: "Moin, ich bin René van Dinter",
-        headSubline: "Finden Sie raus wer hinter diesem Namen steckt",
+        headSubline: "Finden Sie raus, wer hinter diesem Namen steckt",
         listHeadline: "Lesen Sie mehr zu meinen Qualifikationen und Werdegang:",
         list: [
             "- Meine Anfänge als Mediengestalter & Grafiker",
             "- Der Weg über das Webdesign zur Entwicklung",
             "- Heute: Shopware-6- & Web-Developer"
         ],
-        textbox: "Was mich antreibt, ist Neugier und der stetige Wille weiterzulernen. Die digitale Welt steht nicht still – also halte ich mein Wissen aktuell und gehe mit dem Zahn der Zeit.",
+        textbox: "Was mich antreibt, ist Neugier und der stetige Wille weiterzulernen. Die digitale Welt steht nicht still – also halte ich mein Wissen aktuell und gehe mit der Zeit.",
         btnOne: {
             url: "/contact",
             text: "Kontakt Aufnehmen",
@@ -56,7 +56,7 @@ export const heroContent = [
     {
         sitename: "Vita",
         imgUrl: "/img/hero_vita.jpg",
-        imgAlt: "my work stations",
+        imgAlt: "",
         textBoxBg: false,
         headline: "Auf die Plätze! Fertig! Los! Meine Vita Übersicht",
         headSubline: "Sehen Sie die Stationen meiner Laufbahn und weitere Informationen",
@@ -77,7 +77,7 @@ export const heroContent = [
     {
         sitename: "Showcase",
         imgUrl: "/img/hero_showcase.jpg",
-        imgAlt: "Works and more",
+        imgAlt: "",
         textBoxBg: false,
         headline: "Stöbern Sie doch mal durch meine Arbeiten",
         headSubline: "So können Sie sich ein besseres Bild von mir machen",
@@ -94,26 +94,26 @@ export const heroContent = [
     {
         sitename: "Contact",
         imgUrl: "/img/hero_contact.jpg",
-        imgAlt: "Contact me",
+        imgAlt: "",
         textBoxBg: false,
 
     },
     {
         sitename: "Angebot",
         imgUrl: "/img/hero_contact.jpg",
-        imgAlt: "Ihr Angebot an mich",
+        imgAlt: "",
         textBoxBg: false,
     },
     {
         sitename: "Disclaimer",
         imgUrl: "/img/hero_imprint.jpg",
-        imgAlt: "Disclaimer",
+        imgAlt: "",
         textBoxBg: false,
     },
     {
         sitename: "Imprint",
         imgUrl: "/img/hero_imprint.jpg",
-        imgAlt: "Imprint",
+        imgAlt: "",
         textBoxBg: false,
     }
 ]
@@ -128,7 +128,7 @@ export const pageContent = [
                 subline: "Entwickler mit Designhintergrund – das Beste aus beiden Welten",
                 textBox: "Ich habe das Privileg, mein Hobby zum Beruf gemacht zu haben – seit über 15 Jahren. Heute liegt mein Schwerpunkt auf der Entwicklung von E-Commerce-Lösungen mit Shopware 6 (Plugins, Apps und Storefront-Themes) sowie modernen Web-Apps mit JavaScript, React und Next.js. Dazu PHP/Symfony, REST-APIs, Git und Docker.<br />Mein Ursprung als Mediengestalter für Digital und Print ist dabei kein Ballast, sondern mein Vorteil: Ich verstehe nicht nur den Code, sondern auch Design, UX und die Sicht der Nutzer.<br />Durch Ausbildung, Weiterbildungen und kontinuierliches Lernen halte ich mein Wissen aktuell – und bleibe auch bei hohem Arbeitsaufkommen strukturiert und fokussiert.",
                 imageUrl: "/svg/work_at_home.svg",
-                imageAlt: "Me at home",
+                imageAlt: "Illustration: Entwickler am Schreibtisch mit zwei Monitoren",
                 imagePos: "",
             },
             {
@@ -185,7 +185,7 @@ export const pageContent = [
                     {
                         id: 2,
                         name: "Sie möchten gerne ein paar Referenzen sehen?",
-                        boxtext: "Schauen Sie sich in meiner Showcase um, wenn Sie noch weitere arbeiten von mir sehen wollen, kontaktieren Sie mich einfach.",
+                        boxtext: "Schauen Sie sich in meinem Showcase um, wenn Sie noch weitere Arbeiten von mir sehen wollen, kontaktieren Sie mich einfach.",
                         linktext: "Zur Showcase",
                         link: "/showcase",
                         linktitle: "Referenzen ansehen"
@@ -203,7 +203,7 @@ export const pageContent = [
                 subline: "Shopware-6-Entwicklung, Frontend & moderne Web-Apps",
                 textBox: "Mein Schwerpunkt liegt heute in der Entwicklung: Shopware-6-Plugins, -Apps und -Themes, dazu Frontends und Web-Apps mit JavaScript, React und Next.js.<br />Den Grundstein legte meine Ausbildung zum Mediengestalter für Digital und Print – vom Logo über die komplette Geschäftsausstattung bis zum Weblayout. Diese gestalterische Wurzel hilft mir bis heute, Oberflächen zu bauen, die technisch sauber und zugleich durchdacht sind.<br />In einer E-Commerce-Agentur war ich zudem als Teamleiter und Projektmanager tätig – mein Blick reicht also über die reine technische Umsetzung hinaus.",
                 imageUrl: "/img/about_me.png",
-                imageAlt: "Me at home",
+                imageAlt: "René van Dinter telefoniert am Schreibtisch mit Laptop",
                 imagePos: "",
             }
         ]
@@ -215,7 +215,7 @@ export const pageContent = [
                 name: "teaser",
                 headline: "Moin! Nehmen Sie doch einfach mal Kontakt mit mir auf.",
                 subline: "Jedes Gespräch beginnt mit einem ersten Satz",
-                textBox: "Sie haben Interesse daran mich besser kennenzulernen, oder haben noch weitere Fragen?<br/>Dann geben Sie mir doch einfach Bescheid über einen meiner aufgelisteten Kanäle,<br/> ich werde mich dann schnellstmöglich bei Ihnen melden.<br/><br/>Mit dem hier dargestellten Kontaktformular,<br/> können Sie mir auf direkten Wege eine Nachricht zukommen lassen."
+                textBox: "Sie haben Interesse daran, mich besser kennenzulernen, oder haben noch weitere Fragen?<br/>Dann geben Sie mir doch einfach Bescheid über einen meiner aufgelisteten Kanäle,<br/> ich werde mich dann schnellstmöglich bei Ihnen melden.<br/><br/>Mit dem hier dargestellten Kontaktformular<br/> können Sie mir auf direktem Wege eine Nachricht zukommen lassen."
             }
         ]
     },

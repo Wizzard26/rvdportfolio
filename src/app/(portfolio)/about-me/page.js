@@ -74,8 +74,8 @@ export default async function AboutMe() {
                             <Skillset limit={12}/>
                         </div>
                         <div className={'col-12 col-md-6'}>
-                            <h2 className={roboto.className}>Das Gestalterische und Digitale Credo</h2>
-                            <h3 className={ranga.className}><span className={styles.inQoute}>Lebenslanges lernen</span> Ein nie enden wollender Prozess</h3>
+                            <h2 className={roboto.className}>Das gestalterische und digitale Credo</h2>
+                            <h3 className={ranga.className}><span className={styles.inQoute}>Lebenslanges Lernen</span> Ein nie enden wollender Prozess</h3>
                             <p>Gerade in der digitalen und kreativen Welt ist das stetige Weiterbilden wichtiger als in kaum einem anderen Beruf. Durch die dauernden Änderungen von Standards, Trends und Techniken ist das, was gestern noch angesagt war, morgen vielleicht schon überholt.
                                 Das World Wide Web befindet sich in stetigem Wandel: neue Erkenntnisse über Nutzerverhalten, neue Frameworks und Tools, Sicherheitsanforderungen, schnellere Prozesse oder schlankerer Code – all das verlangt, sich regelmäßig auf die neuen Gegebenheiten einzustellen.</p>
                             <p>Dies könnte man auch als den <span className={styles.inQoute}>Digitalen Darwinismus</span> bezeichnen.</p>
@@ -96,8 +96,9 @@ export default async function AboutMe() {
                             <p>Hier trifft Technik auf Gestaltung. Auf Basis der Anforderungen setze ich die Lösung um – sei es ein Shopware-Plugin, ein Storefront-Theme oder eine Komponente mit React/Next.js. Dabei achte ich auf sauberen, wartbaren Code, aktuelle Standards und eine gute User Experience. Enge Abstimmung im Team gehört für mich dazu, um früh auf Änderungen reagieren zu können – damit am Ende etwas entsteht, das technisch wie gestalterisch überzeugt.</p>
                         </div>
                         <div className={'col-12 col-md-6'}>
-                            <h3 className={ranga.className}>Arbeiten als Mediengestalter Digital und Print</h3>
-                            <p>Um visuelle Produkte der unterschiedlichen Art zu gestalten wird künstlerisches Talent so wie technisches Fachwissen eingesetzt. So gestaltet man Firmenlogos, Banner, Plakate, Werbeschilder, Flyer und andere Drucklayouts. Nach Abstimmung mit dem Kunden erarbeitet der Mediengestalter auf dieser Grundlage ein Konzept so wie erste Entwürfe. Dabei ist er auch für die Auswahl der richtigen Farben, Bilder, Animationen und Schriften zuständig. Diese Arbeiten führt er eigenständig oder mit dem Creative Director durch und präsentiert diese dann dem Kunden zur Beurteilung und Finalisierung des Projektes. Als Grafiker befasst er sich eigenständig mit der Erstellung von Bildern, Grafiken, Layouts und achtet darauf das Lieferfristen der Projekte eingehalten werden.</p>
+                            <h3 className={ranga.className}>Mein Fundament: Mediengestalter Digital und Print</h3>
+                            <p>Bevor ich die erste Zeile Code geschrieben habe, habe ich gestaltet: Logos, Geschäftsausstattungen, Flyer, Plakate und Weblayouts – vom Briefing über Konzept und Entwurf bis zur fertigen Datei. Dabei habe ich gelernt, Kundenwünsche in eine klare visuelle Lösung zu übersetzen, und warum Typografie, Farbe und Weißraum über die Wirkung entscheiden. Außerdem habe ich gelernt, Termine zu halten, auch wenn mehrere Projekte gleichzeitig laufen.</p>
+                            <p>Dieses Handwerk nutze ich heute als Entwickler jeden Tag: Ich setze Designvorlagen nicht nur um, ich verstehe sie, und ich erkenne früh, wo ein Layout in der Umsetzung hakt. Mit Designern spreche ich dieselbe Sprache. Und wenn es keine Vorlage gibt, entwerfe ich selbst eine durchdachte Oberfläche.</p>
                         </div>
                     </div>
                     <div className="col-12 is--centered">

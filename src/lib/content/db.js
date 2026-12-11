@@ -544,6 +544,10 @@ function migrate(database) {
     // Autoplay je Video-/Embed-Item (startet immer stumm; Ton erst bei aktivem Start).
     ensureColumn(database, 'showcase_images', 'autoplay', 'INTEGER NOT NULL DEFAULT 1');
     ensureColumn(database, 'gallery_items', 'is_active', 'INTEGER NOT NULL DEFAULT 1');
+    // Alt-Texte (Barrierefreiheit/SEO): Projektbild und einzelne Galerie-/Slider-Bilder.
+    // Leer → Fallback auf den Projekttitel (Hero) bzw. dekorativ (Thumbnails). Pflege im Admin.
+    ensureColumn(database, 'showcase_projects', 'media_alt', "TEXT NOT NULL DEFAULT ''");
+    ensureColumn(database, 'showcase_images', 'alt', "TEXT NOT NULL DEFAULT ''");
     // Sandbox-Felder für den JavaScript-Tab (Phase B) nachrüsten.
     ensureColumn(database, 'showcase_projects', 'sandbox_html', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'showcase_projects', 'sandbox_css', "TEXT NOT NULL DEFAULT ''");
