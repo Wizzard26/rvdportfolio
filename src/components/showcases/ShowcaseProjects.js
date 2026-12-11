@@ -17,6 +17,8 @@ import Sandbox from "@/components/showcases/Sandbox";
 import AiBadge from "@/components/ai/AiBadge";
 import ProjectGallery from "@/components/showcases/ProjectGallery";
 import ProjectSlider from "@/components/showcases/ProjectSlider";
+import { PreviewBadge } from "@/components/preview/PreviewBanner";
+import { previewLabel } from "@/lib/previewLabel";
 
 // Whitelist interaktiver Komponenten-Slots (feste App-Komponenten).
 const COMPONENTS = { CallEvent, WebPage, Slider, Lottogenerator, Cartsystem, Modalbox };
@@ -77,6 +79,8 @@ function FullProject({ project, index }) {
     return (
         <section className={even ? 'secondary--bg' : ''} id={`project-${project.id}`} style={{ scrollMarginTop: '90px' }}>
             <div className="content-inner">
+                {/* Inaktive Projekte kommen nur in der Admin-Vorschau hier an. */}
+                <PreviewBadge label={previewLabel(project)} />
                 <SectionView as="h2" name={project.name} className={`${roboto.className}`}>{project.name}</SectionView>
                 <div className={even ? 'row' : 'row row-reverse'}>
                     <div className={`col-12 col-md-6 is--centered`}>
@@ -109,6 +113,7 @@ function CompactCard({ project }) {
                            width={500} height={500} unoptimized={isUpload(project.media)} />
                 )}
             </div>
+            <PreviewBadge label={previewLabel(project)} />
             <h3 className={`${ranga.className}`}>{project.name}</h3>
             {project.introList.map((t, i) => <p key={i}>{t}</p>)}
         </>
@@ -237,6 +242,16 @@ export default function ShowcaseProjects({ projects = [] }) {
 
     const [page, setPage] = useState(1);
     const topRef = useRef(null);
+
+    // Deep-Link /showcase#project-<id>: die Seite öffnen, auf der das Projekt liegt
+    // (das Scrollen übernimmt ShowcaseClient).
+    useEffect(() => {
+        const m = window.location.hash.match(/^#project-(\d+)$/);
+        if (!m) return;
+        const idx = full.findIndex((p) => p.id === Number(m[1]));
+        if (idx >= 0) setPage(Math.floor(idx / PAGE_SIZE) + 1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const totalPages = Math.max(1, Math.ceil(full.length / PAGE_SIZE));
     const current = Math.min(page, totalPages);

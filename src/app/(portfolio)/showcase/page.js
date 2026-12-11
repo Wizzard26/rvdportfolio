@@ -7,15 +7,23 @@ import { getGalleryItems } from "@/lib/content/galleryStore";
 import Testimonials from "@/components/testimonials/Testimonials";
 import { getActiveTestimonials, SHOWCASE_KEY } from "@/lib/content/testimonialsStore";
 import { getSetting } from "@/lib/content/settingsStore";
+import PreviewBanner from "@/components/preview/PreviewBanner";
+import { isShowcasePreview, PREVIEW_ROBOTS } from "@/lib/preview";
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = pageMetadata({
+const metadata = pageMetadata({
     title: 'Showcase – Referenzen & Case Studies',
     description:
         'Ausgewählte Arbeiten von René van Dinter: Shopware-6-Plugins und Case Studies, React- und Next.js-Anwendungen, JavaScript-Demos sowie Layouts und Printdesign.',
     path: '/showcase',
 });
+
+// Admin-Vorschau (?preview=1 + Session) nie indexieren; sonst unverändert.
+export async function generateMetadata({ searchParams }) {
+    if (await isShowcasePreview(searchParams)) return { ...metadata, robots: PREVIEW_ROBOTS };
+    return metadata;
+}
 
 // CollectionPage: markiert die Seite als kuratierte Sammlung von Arbeiten —
 // die Form, in der Suchmaschinen und LLMs "zeig mir Referenzen von X"
@@ -34,9 +42,11 @@ const collectionSchema = {
     creator: { '@id': `${siteConfig.url}/#person` },
 };
 
-export default function ShowCase() {
+export default async function ShowCase({ searchParams }) {
     const pageName = "Showcase";
-    const projects = getProjects({ publicOnly: true });
+    // Vorschau: inaktive Projekte an ihrer echten Position mit anzeigen.
+    const preview = await isShowcasePreview(searchParams);
+    const projects = getProjects({ publicOnly: !preview });
     const shopwareProjects = projects.filter((p) => p.category === 'shopware');
     const reactProjects = projects.filter((p) => p.category === 'react');
     const codejsProjects = projects.filter((p) => p.category === 'codejs');
@@ -45,9 +55,10 @@ export default function ShowCase() {
 
     return(
         <>
+            {preview && <PreviewBanner>Showcase inklusive inaktiver Projekte</PreviewBanner>}
             <JsonLd data={[
                 collectionSchema,
-                showcaseSchema(projects),
+                showcaseSchema(preview ? projects.filter((p) => p.is_active) : projects),
                 breadcrumbSchema([{ name: 'Showcase', path: '/showcase' }]),
             ]} />
             <HeroContent
