@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = pageMetadata({
     title: 'Blog – Shopware, Webentwicklung & E-Commerce',
-    description: 'Beiträge zu Shopware, Webentwicklung und E-Commerce von René van Dinter.',
+    description: 'Blog von René van Dinter: Shopware-6-Plugins und Storefront-Performance, React und Next.js, Docker im Entwickler-Alltag, Barrierefreiheit und Datenschutz im E-Commerce sowie KI in der Entwicklung.',
     path: '/blog',
     image: ogImageUrl('Blog', 'René van Dinter'),
 });

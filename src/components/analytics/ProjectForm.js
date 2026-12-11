@@ -94,6 +94,10 @@ export default function ProjectForm({ action, project, images, mediaType, onMedi
                             <input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" />
                         </label>
                     </div>
+                    <label className="an-field">
+                        <span>Alt-Text <span className="an-muted">(beschreibt, was auf dem Bild zu sehen ist; leer = Projekttitel)</span></span>
+                        <input name="media_alt" defaultValue={v.media_alt || ''} maxLength={200} />
+                    </label>
                     <label className="an-check">
                         <input type="checkbox" name="ai_image" defaultChecked={!!v.ai_image} />
                         <span>Projektbild mit KI erstellt – zeigt einen „KI-Bild"-Badge</span>

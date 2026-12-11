@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = pageMetadata({
     title: 'Dokumentation',
-    description: 'Dokumentationen und Anleitungen von René van Dinter.',
+    description: 'Dokumentationen und Anleitungen von René van Dinter: Shopware-6-Plugin-, App- und Theme-Entwicklung, Docker, Next.js und React, Frontend-Performance sowie SEO & GEO.',
     path: '/docs',
 });
 
@@ -35,7 +35,7 @@ export default function DocsOverview() {
                         <p>Hier entstehen die Dokumentationen. Aktuell ist noch nichts veröffentlicht.</p>
                     ) : (
                         <>
-                            <p className={styles.overviewLead}>Wähle eine Dokumentation:</p>
+                            <p className={styles.overviewLead}>Wählen Sie eine Dokumentation:</p>
                             <div className={styles.spaceCards}>
                                 {spaces.map((s) => (
                                     <Link href={`/docs/${s.slug}`} className={styles.spaceCard} key={s.id}>

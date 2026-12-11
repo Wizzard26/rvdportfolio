@@ -87,7 +87,7 @@ export default function ShopwareEntwickler() {
                                 <Image
                                     className={styles.teaserImg}
                                     src="/img/about_me.png"
-                                    alt="René van Dinter – Shopware-Entwickler & Web-Entwickler aus dem Raum Hamburg"
+                                    alt="René van Dinter telefoniert am Schreibtisch mit Laptop"
                                     width={900}
                                     height={900}
                                     priority

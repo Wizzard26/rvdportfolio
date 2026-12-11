@@ -4,7 +4,7 @@ import {roboto} from "@/app/fonts";
 export default function ContactData() {
     return (
         <>
-            <h2 className={roboto.className}>Verantworlicher</h2>
+            <h2 className={roboto.className}>Verantwortlicher</h2>
             <p>René van Dinter<br />
             Schiffertorsstrasse 22<br />
             21682 Stade</p>

@@ -56,7 +56,7 @@ Vollständige Blog- und Doku-Inhalte im Klartext: https://rene-van-dinter.de/llm
 - [Shopware-Entwickler (Raum Hamburg)](https://rene-van-dinter.de/shopware-entwickler):
   Profil-/Verfügbarkeitsseite – Shopware-6- & Web-Entwickler, offen für Festanstellung
   (remote/hybrid/vor Ort), Tech-Stack und Schwerpunkte.
-- [Showcase](https://rene-van-dinter.de/showcase): Referenzen und Case Studys,
+- [Showcase](https://rene-van-dinter.de/showcase): Referenzen und Case Studies,
   gegliedert nach Shopware, React/Next.js, JavaScript, Layouts, Logos und Print.
 - [Blog](https://rene-van-dinter.de/blog): Beiträge zu Shopware, Webentwicklung
   und E-Commerce.

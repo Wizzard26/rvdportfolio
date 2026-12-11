@@ -29,8 +29,6 @@ export default async function Vita() {
     const vitaDoc = getVitaDocument(); // im Admin gewähltes Vita-Download-PDF
     const vitaButtonText = getVitaButtonText();
     const personal = getAreasWithEntries(); // Sidebar-Bereiche aus der DB
-    const yearNow = new Date().getFullYear();
-    const monthNow = new Date().getMonth();
 
     return(
         <>
@@ -59,10 +57,7 @@ export default async function Vita() {
                                     <div className={`${styles.vitaHeadline}`}>
                                         <h2 className={`${roboto_condensed.className} ${styles.vitaTitle} col-12 col-xl-9`}>{vita.title}</h2>
                                         <div className={`${styles.vitaStateDate} ${roboto_condensed.className} col-12 col-xl-3`}>
-                                            {vita.start} - {vita.is_current
-                                            ? (monthNow + 1) + '/' + yearNow
-                                            : vita.end
-                                        }
+                                            {vita.start} - {vita.is_current ? 'heute' : vita.end}
                                         </div>
                                     </div>
                                     <div className={`${styles.vitaContent} col-12 col-xl-9`}>
@@ -83,7 +78,7 @@ export default async function Vita() {
                                         {area.entries.map(entry => (
                                             <Fragment key={entry.id}>
                                                 {entry.link
-                                                    ? <><a href={entry.link} title={entry.text} download={entry.text}><TbFileTypePdf /> {entry.text}</a><br/></>
+                                                    ? <><a href={entry.link} download={entry.text}><TbFileTypePdf /> {entry.text}</a><br/></>
                                                     : <>{entry.text}<br/></>
                                                 }
                                             </Fragment>

@@ -101,6 +101,7 @@ export async function updateProjectImageAction(prevState, formData) {
         ai_image: formData.get('ai_image') != null,
         autoplay: formData.get('autoplay') != null,
     };
+    if (item.kind === 'image') patch.alt = (formData.get('alt') || '').toString();
 
     try {
         if (item.kind === 'image') {

@@ -65,7 +65,7 @@ export default async function Slug({ params }) {
                         <div className="blog-single-entry row">
                             <div className={`${styles.blogImage} col-lg-4`} style={{ position: 'relative' }}>
                                 {ai_image ? <AiBadge /> : null}
-                                <Image src={imageSrc(image)} title={`${title}`} width={200} height={200} alt={`${title}`}  />
+                                <Image src={imageSrc(image)} width={200} height={200} alt="" />
                             </div>
                             <div className="blog-headlines col-lg-8">
                                 <h1 className={roboto.className}>{ title }</h1>

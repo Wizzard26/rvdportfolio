@@ -50,7 +50,7 @@ export default function Header() {
                         <ContactBtn href="/contact" className={`${mobile ? 'is-mobile' : ''}`}
                                     onClick={() => track('cta', { name: 'Header: Contact me' })}>
                             {mobile ? (
-                                <MailIcon src="/svg/e-mail.svg" alt="mail me" width={35} height={35} />
+                                <MailIcon src="/svg/e-mail.svg" alt="E-Mail schreiben" width={35} height={35} />
                             ) : (
                                 'Contact me'
                             )}
