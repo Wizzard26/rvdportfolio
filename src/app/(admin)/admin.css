@@ -553,6 +553,7 @@ button.an-tab.is-active:hover { background: var(--adm-accent); }
 }
 .an-status:hover { filter: brightness(0.95); }
 .an-status.is-active { color: #1c7a43; background: rgba(63,157,90,0.14); border-color: rgba(63,157,90,0.38); }
+.an-status.is-planned { color: #1f5f99; background: rgba(46,125,196,0.12); border-color: rgba(46,125,196,0.38); }
 .an-status.is-draft  { color: #9a6a00; background: rgba(224,149,43,0.14); border-color: rgba(224,149,43,0.40); }
 
 /* Inline-Auswahl (z. B. Vita-Download-Dokument) — Felder nebeneinander, unten

@@ -13,10 +13,14 @@ import { FiMove, FiEdit2, FiTrash2 } from 'react-icons/fi';
 import {
     reorderPostsAction, reorderDocsInSpaceAction, deletePostAction, togglePostAction,
 } from '@/lib/content/postsActions';
+import { isScheduled } from '@/lib/publishDate';
 
 // Zeileninhalt (ohne DnD) — von statischer und sortierbarer Variante genutzt,
 // damit erstes Client-Render und Server-Render identisch sind (kein Mismatch).
 function PostRow({ post, type, spaceId }) {
+    // Blog: aktiv, aber Datum in der Zukunft → „Geplant“ (geht am Datum automatisch online).
+    const planned = type === 'blog' && post.is_active && isScheduled(post.published_at);
+    const label = !post.is_active ? 'Entwurf' : planned ? `Geplant · ${post.published_at}` : 'Aktiv';
     return (
         <>
             <div className="an-station-main">
@@ -39,10 +43,13 @@ function PostRow({ post, type, spaceId }) {
                     <input type="hidden" name="active" value={post.is_active ? '0' : '1'} />
                     <button
                         type="submit"
-                        className={`an-status ${post.is_active ? 'is-active' : 'is-draft'}`}
-                        title={post.is_active ? 'Aktiv – klicken, um auf Entwurf zu setzen' : 'Entwurf – klicken, um zu aktivieren'}
+                        className={`an-status ${!post.is_active ? 'is-draft' : planned ? 'is-planned' : 'is-active'}`}
+                        title={!post.is_active ? 'Entwurf – klicken, um zu aktivieren'
+                            : planned ? `Geplant – erscheint am ${post.published_at}; klicken, um auf Entwurf zu setzen`
+                                : 'Aktiv – klicken, um auf Entwurf zu setzen'}
+                        suppressHydrationWarning
                     >
-                        {post.is_active ? 'Aktiv' : 'Entwurf'}
+                        {label}
                     </button>
                 </form>
                 <Link href={`/dashboard/blog/${post.id}`} className="an-icon-btn" title="Bearbeiten"><FiEdit2 /></Link>

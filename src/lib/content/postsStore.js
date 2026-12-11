@@ -1,3 +1,4 @@
+import { berlinToday, isPostLive } from '@/lib/publishDate';
 import { getContentDb } from './db';
 import { blogEntries } from '@/lib/blog';
 import { ensureBlogSeeded, ensureDocsSeeded } from './seedBlogDocs';
@@ -60,15 +61,18 @@ export function seedPostsIfEmpty() {
     run(blogEntries);
 }
 
-// Alle Beiträge eines Typs, nach sort_order. `publicOnly` blendet Entwürfe aus.
+// Alle Beiträge eines Typs, nach sort_order. `publicOnly` blendet Entwürfe aus,
+// beim Blog zusätzlich Beiträge, deren Veröffentlichungsdatum noch nicht erreicht ist.
 export function getPosts({ type = 'blog', publicOnly = false } = {}) {
     const db = getContentDb();
     seedPostsIfEmpty();
     if (type === 'doc') ensureDocsSeeded(); else ensureBlogSeeded();
     const active = publicOnly ? 'AND is_active = 1' : '';
-    return db.prepare(
+    const today = berlinToday();
+    const rows = db.prepare(
         `SELECT * FROM content_posts WHERE type = ? ${active} ORDER BY sort_order, id`,
     ).all(type).map(hydrate);
+    return publicOnly && type === 'blog' ? rows.filter((p) => isPostLive(p, today)) : rows;
 }
 
 export function getPost(id) {
