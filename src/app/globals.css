@@ -20,26 +20,27 @@
   --accent: var(--primary);  /* Akzent-Text & Icons */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /*--primary: rgba(98, 131, 149, 1);*/
-    --primary: rgba(63, 104, 126, 1);
-    --primary-dark: rgb(55, 85, 103);
-    --secondary: rgba(189, 51, 80, 1); /* #bd3350 – AA-Kontrast auch als Text auf getönten Abschnitten */
-    --secondary-dark: rgba(162, 31, 55, 1);
-    --dark: rgb(1, 18, 26);
-    --dark-6: rgba(141, 155, 162, 0.85);
-    --dark-light: rgb(40, 62, 79);
-    --grey: rgba(178, 186, 191, 1); /* #b2babf – heller Grauton für AA-Kontrast auf dunklem Grund */
-    --action: rgba(79, 183, 25, 1);
-    --fontlight: rgba(250, 250, 250, 1);
-    --light: rgba(21, 44, 53, 1);
-    --image-filter: grayscale(50%);
-    --logo: var(--fontlight);
-    --mainNav: var(--fontlight);
-    --ink: rgb(232, 238, 242);      /* helle Betonungsschrift statt fast-schwarz */
-    --accent: rgb(143, 179, 198);   /* #8fb3c6 – helleres Blaugrau, AA auf dunklem Grund */
-  }
+/* Dark Mode vorerst AUS: Die Seite folgt NICHT mehr der Browser-/System-Einstellung
+   (Kontraste im Dunkeln noch nicht sauber). Die dunkle Palette bleibt erhalten und
+   greift nur, wenn <html data-theme="dark"> gesetzt wird – das passiert aktuell nirgends. */
+:root[data-theme="dark"] {
+  /*--primary: rgba(98, 131, 149, 1);*/
+  --primary: rgba(63, 104, 126, 1);
+  --primary-dark: rgb(55, 85, 103);
+  --secondary: rgba(189, 51, 80, 1); /* #bd3350 – AA-Kontrast auch als Text auf getönten Abschnitten */
+  --secondary-dark: rgba(162, 31, 55, 1);
+  --dark: rgb(1, 18, 26);
+  --dark-6: rgba(141, 155, 162, 0.85);
+  --dark-light: rgb(40, 62, 79);
+  --grey: rgba(178, 186, 191, 1); /* #b2babf – heller Grauton für AA-Kontrast auf dunklem Grund */
+  --action: rgba(79, 183, 25, 1);
+  --fontlight: rgba(250, 250, 250, 1);
+  --light: rgba(21, 44, 53, 1);
+  --image-filter: grayscale(50%);
+  --logo: var(--fontlight);
+  --mainNav: var(--fontlight);
+  --ink: rgb(232, 238, 242);      /* helle Betonungsschrift statt fast-schwarz */
+  --accent: rgb(143, 179, 198);   /* #8fb3c6 – helleres Blaugrau, AA auf dunklem Grund */
 }
 
 * {
@@ -537,19 +538,23 @@ span.title {
   height: auto;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+/* Immer hell: Formularfelder, Scrollbars & Co. ebenfalls hell darstellen. */
+html {
+  color-scheme: light;
+}
 
-  body {
-    background-color: var(--light);
-    color: var(--fontlight)
-  }
+/* Dunkle Variante nur per data-theme="dark" (derzeit nicht aktiv, s. o.). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
 
-  img {
-    filter: brightness(.8) contrast(1.2);
-  }
+html[data-theme="dark"] body {
+  background-color: var(--light);
+  color: var(--fontlight)
+}
+
+html[data-theme="dark"] img {
+  filter: brightness(.8) contrast(1.2);
 }
 
 .secondary--bg {

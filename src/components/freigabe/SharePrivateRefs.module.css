@@ -123,9 +123,7 @@
     background: #fff;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
-@media (prefers-color-scheme: dark) {
-    .modal { background: var(--light); }
-}
+:global(html[data-theme="dark"]) .modal { background: var(--light); }
 .modalBody { padding: 20px 22px 24px; }
 .descFull { line-height: 1.6; margin: 0 0 16px; white-space: pre-line; font-size: 0.97rem; }
 .modalClose {
