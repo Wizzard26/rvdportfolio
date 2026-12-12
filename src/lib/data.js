@@ -127,7 +127,7 @@ export const pageContent = [
                 name: "teaser",
                 headline: "Moin und herzlich willkommen",
                 subline: "Entwickler mit Designhintergrund – das Beste aus beiden Welten",
-                textBox: "Ich habe das Privileg, mein Hobby zum Beruf gemacht zu haben – seit über 15 Jahren. Heute liegt mein Schwerpunkt auf der Entwicklung von E-Commerce-Lösungen mit Shopware 6 (Plugins, Apps und Storefront-Themes) sowie modernen Web-Apps mit JavaScript, React und Next.js. Dazu PHP/Symfony, REST-APIs, Git und Docker.<br />Mein Ursprung als Mediengestalter für Digital und Print ist dabei kein Ballast, sondern mein Vorteil: Ich verstehe nicht nur den Code, sondern auch Design, UX und die Sicht der Nutzer.<br />Durch Ausbildung, Weiterbildungen und kontinuierliches Lernen halte ich mein Wissen aktuell – und bleibe auch bei hohem Arbeitsaufkommen strukturiert und fokussiert.",
+                textBox: "Ich baue Software, die ich selbst gern benutzen würde – seit über 15 Jahren. Heute liegt mein Schwerpunkt auf der Entwicklung von E-Commerce-Lösungen mit Shopware 6 (Plugins, Apps und Storefront-Themes) sowie modernen Web-Apps mit JavaScript, React und Next.js. Dazu PHP/Symfony, REST-APIs, Git und Docker.<br />Als gelernter Mediengestalter sehe ich, was Entwicklern leicht entgeht: Abstände, Lesbarkeit, den Moment, in dem ein Nutzer zögert. Deshalb baue ich Oberflächen gleich so, dass sie nicht erst nachgebessert werden müssen.<br />Was ich lerne, schreibe ich auf – im Blog und in meinen Dokus zu den Technologien, mit denen ich täglich arbeite.",
                 imageUrl: "/img/rene-portrait.jpg",
                 imageAlt: "René van Dinter, Shopware- und Web-Entwickler",
                 // Foto statt Illustration: Karte mit Rundung/Schatten + KI-Kennzeichnung.
@@ -190,7 +190,7 @@ export const pageContent = [
                         id: 2,
                         name: "Sie möchten gerne ein paar Referenzen sehen?",
                         boxtext: "Schauen Sie sich in meinem Showcase um, wenn Sie noch weitere Arbeiten von mir sehen wollen, kontaktieren Sie mich einfach.",
-                        linktext: "Zur Showcase",
+                        linktext: "Zum Showcase",
                         link: "/showcase",
                         linktitle: "Referenzen ansehen"
                     }
