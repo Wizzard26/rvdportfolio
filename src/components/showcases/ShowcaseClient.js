@@ -14,18 +14,18 @@ import { useState, useEffect, useRef } from "react";
 // Einleitungstext und Switch liegen in einer gemeinsamen Zeile und teilen sich
 // den `cases`-State mit der Galerie darunter; deshalb verläuft die Grenze zum
 // Client hier und nicht enger.
-export default function ShowcaseClient({ shopwareProjects = [], reactProjects = [], codejsProjects = [], galleryItems = [], showSubtitles = false }) {
+export default function ShowcaseClient({ shopwareProjects = [], reactProjects = [], codejsProjects = [], galleryItems = [] }) {
     const [cases, setCases] = useState('shopware');
     const listTopRef = useRef(null);
     const barRef = useRef(null);
 
     // Anzahl je Tab: nur aktive Einträge (in der Admin-Vorschau sind auch inaktive dabei).
+    // Grafik und Webdesign bewusst ohne Zahl.
     const activeCount = (arr) => arr.filter((x) => x.is_active !== 0).length;
     const counts = {
         shopware: activeCount(shopwareProjects),
         react: activeCount(reactProjects),
         codejs: activeCount(codejsProjects),
-        layouts: activeCount(galleryItems),
     };
 
     // Tab-Wechsel weiter unten: zurück an den Anfang der Liste (unter die
@@ -77,7 +77,7 @@ export default function ShowcaseClient({ shopwareProjects = [], reactProjects = 
                 mit, das mobile Menü liegt mit z-index 10+ darüber). */}
             <div className="showcase-tabs" ref={barRef}>
                 <div className="content-inner">
-                    <ShowSwitch cases={cases} setCases={changeCase} counts={counts} showSubtitles={showSubtitles} />
+                    <ShowSwitch cases={cases} setCases={changeCase} counts={counts} />
                 </div>
             </div>
             <div ref={listTopRef} />

@@ -12,8 +12,9 @@ export const SHOWCASE_TABS = [
 ];
 
 // Echte Buttons (fokussierbar, Enter/Leertaste); aria-pressed markiert den
-// aktiven Tab. `counts` = Anzahl aktiver Einträge je Tab.
-export default function ShowSwitch({ cases, setCases, counts = {}, showSubtitles = false }) {
+// aktiven Tab. `counts` = Anzahl aktiver Einträge je Tab (fehlt → keine Zahl).
+// Untertitel nur auf breiten Bildschirmen (CSS blendet sie darunter aus).
+export default function ShowSwitch({ cases, setCases, counts = {} }) {
     const switchTo = (tab) => {
         setCases(tab.key);
         track('interaction', { name: `Showcase-Tab: ${tab.track}` });
@@ -31,7 +32,7 @@ export default function ShowSwitch({ cases, setCases, counts = {}, showSubtitles
                         <span className="switch-label">
                             {tab.label}{typeof n === 'number' && <span className="switch-count"> · {n}</span>}
                         </span>
-                        {showSubtitles && <span className="switch-sub">{tab.sub}</span>}
+                        {' '}<span className="switch-sub">{tab.sub}</span>
                     </button>
                 );
             })}

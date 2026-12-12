@@ -52,9 +52,6 @@ export default async function ShowCase({ searchParams }) {
     const codejsProjects = projects.filter((p) => p.category === 'codejs');
     const galleryItems = getGalleryItems({ publicOnly: true });
     const testimonials = getSetting(SHOWCASE_KEY) === '1' ? getActiveTestimonials() : [];
-    // Untertitel unter den Tab-Namen: vorerst nur zur Ansicht, per Umgebungs-
-    // variable einschaltbar (zur Laufzeit gelesen, ohne neuen Build).
-    const showTabSubtitles = process.env.SHOWCASE_TAB_SUBTITLES === '1';
 
     return(
         <>
@@ -75,7 +72,6 @@ export default async function ShowCase({ searchParams }) {
                 reactProjects={reactProjects}
                 codejsProjects={codejsProjects}
                 galleryItems={galleryItems}
-                showSubtitles={showTabSubtitles}
             />
             {testimonials.length > 0 && (
                 <section>
