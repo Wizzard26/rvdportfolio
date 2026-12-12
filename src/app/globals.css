@@ -894,7 +894,85 @@ html[data-theme="dark"] img {
 
   & .btn {
     cursor: pointer;
-    text-wrap: none;
+    font: inherit;
+    white-space: nowrap;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+/* <button> bringt einen grauen UA-Hintergrund mit → inaktive Tabs transparent
+   wie die bisherigen Outline-Buttons (Hover bleibt der volle Button-Zustand). */
+.switch-btn .btn--primary:not(:hover) {
+  background-color: transparent;
+}
+
+.switch-count {
+  white-space: nowrap;
+}
+
+/* Untertitel nur, wenn alle vier Tabs samt Untertitel in eine Zeile passen;
+   darunter (Tablet, mobiles 2×2-Raster) ausgeblendet → Leiste bleibt flach. */
+.switch-sub {
+  display: none;
+  font-size: 12px;
+  text-transform: none;
+  line-height: 1.3;
+}
+
+@media screen and (min-width: 1024px) {
+  .switch-sub {
+    display: block;
+  }
+}
+
+/* Tablet: etwas kompakter, damit die vier Tabs in eine Zeile passen. */
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  .showcase-tabs .switch-btn {
+    gap: 10px;
+  }
+
+  .showcase-tabs .switch-btn .btn {
+    padding: 10px 12px;
+  }
+}
+
+/* Showcase-Tabs: kleben beim Scrollen durch die Liste oben. Der Header ist nicht
+   fixiert; das mobile Menü (Overlay z-index 10, Button 20) liegt darüber. */
+.showcase-tabs {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  padding-block: 10px;
+  background: var(--light, #fafafa);
+  box-shadow: 0 6px 12px -10px rgba(4, 21, 31, 0.35);
+
+  & .content-inner {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+/* Mobil: 2×2-Raster, damit alle Tabs ohne Wischen sichtbar bleiben. */
+@media screen and (max-width: 767px) {
+  .showcase-tabs {
+    padding-block: 8px;
+  }
+
+  .showcase-tabs .switch-btn {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .showcase-tabs .switch-btn .btn {
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: normal;
+    justify-content: center;
+    text-align: center;
   }
 }
 
