@@ -46,11 +46,10 @@ Vollständige Blog- und Doku-Inhalte im Klartext: https://rene-van-dinter.de/llm
 
 - [Start](https://rene-van-dinter.de/): Überblick über Profil, Aufgabengebiete
   (Shopware-Erweiterungen, Fullstack-Plattformen & Web-Apps, Design & UX,
-  Produkt statt Projekt) und
-  Kontaktmöglichkeiten.
+  Produkt statt Projekt) und Kontaktmöglichkeiten.
 - [Über mich](https://rene-van-dinter.de/about-me): Werdegang vom
-  Mediengestalter über Webdesign zur Entwicklung, Kenntnisse mit
-  Selbsteinschätzung, Arbeitsweise und Haltung zur Weiterbildung.
+  Mediengestalter über Webdesign zur Entwicklung, Werkzeuge und Technologien
+  (Womit ich arbeite), digitales Credo, Arbeitsweise und Haltung zur Weiterbildung.
 - [Vita](https://rene-van-dinter.de/vita): Beruflicher Werdegang mit allen
   Stationen, Zeiträumen und Aufgaben. Persönliche Daten, Sprachkenntnisse,
   Qualifikationen sowie Zeugnisse und Zertifikate als PDF.
