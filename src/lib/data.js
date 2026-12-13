@@ -162,7 +162,8 @@ export const pageContent = [
                     },
                     {
                         id: 2,
-                        name: "Fullstack-Plattformen & Web-Apps",
+                        // Geschützter Bindestrich (U+2011): „Web-Apps“ bricht nicht um.
+                        name: "Fullstack-Plattformen & Web‑Apps",
                         boxtext: "Vom Frontend über REST-APIs und Datenbank bis zum eigenen Admin-Backend – mit Next.js, React, Node.js und SQL. Plattformen, die mit den Anforderungen wachsen, statt sie in ein fertiges System zu zwängen.",
                         linktext: "Wie diese Website entstand",
                         link: "/blog/fallstudie-portfolio-website"
