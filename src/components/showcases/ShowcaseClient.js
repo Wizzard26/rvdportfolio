@@ -1,7 +1,7 @@
 'use client';
 import { ranga, roboto_condensed } from "@/app/fonts";
 import ShowCases from "@/components/showcases/ShowCases";
-import ShowSwitch from "@/components/showcases/ShowSwitch";
+import ShowSwitch, { SHOWCASE_TABS } from "@/components/showcases/ShowSwitch";
 import { useState, useEffect, useRef } from "react";
 
 // Der interaktive Teil der Showcase-Seite (Tab-Umschaltung).
@@ -44,7 +44,10 @@ export default function ShowcaseClient({ shopwareProjects = [], reactProjects = 
 
     // Deep-Link vom CV-Assistenten: /showcase#project-<id> öffnet die richtige
     // Kategorie und scrollt zum Projekt (auch wenn es in einem anderen Tab liegt).
+    // Tab-Deep-Link (z. B. von der Startseite): /showcase#layouts öffnet den Tab.
     useEffect(() => {
+        const key = window.location.hash.slice(1);
+        if (key && SHOWCASE_TABS.some((t) => t.key === key)) setCases(key);
         const m = window.location.hash.match(/^#project-(\d+)$/);
         if (!m) return undefined;
         const pid = Number(m[1]);

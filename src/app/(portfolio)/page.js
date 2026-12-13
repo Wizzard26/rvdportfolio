@@ -108,6 +108,8 @@ export default function Home() {
                                     id={card.id}
                                     title={card.name}
                                     boxtext={card.boxtext}
+                                    link={card.link}
+                                    linktext={card.linktext}
                                 />
                             ))}
                         </div>

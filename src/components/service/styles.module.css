@@ -1,0 +1,22 @@
+/* Boxen einer Reihe sind gleich hoch (Flex-Stretch); der Link sitzt unten. */
+.box {
+    display: flex;
+    flex-direction: column;
+}
+
+.more {
+    margin-top: auto;
+    margin-bottom: 0;
+    padding-top: 10px;
+}
+
+.link {
+    color: var(--fontlight);
+    font-size: 1.05em;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.link:hover {
+    text-decoration-thickness: 2px;
+}
