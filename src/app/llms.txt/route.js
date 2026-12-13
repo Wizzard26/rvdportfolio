@@ -54,7 +54,7 @@ Vollständige Blog- und Doku-Inhalte im Klartext: https://rene-van-dinter.de/llm
   Stationen, Zeiträumen und Aufgaben. Persönliche Daten, Sprachkenntnisse,
   Qualifikationen sowie Zeugnisse und Zertifikate als PDF.
 - [Shopware-Entwickler (Raum Hamburg)](https://rene-van-dinter.de/shopware-entwickler):
-  Profil-/Verfügbarkeitsseite – Shopware-6- & Web-Entwickler, offen für Festanstellung
+  Profil-/Verfügbarkeitsseite – Shopware- & Web-Entwickler, offen für Festanstellung
   (remote/hybrid/vor Ort), Tech-Stack und Schwerpunkte.
 - [Showcase](https://rene-van-dinter.de/showcase): Referenzen und Case Studies,
   gegliedert nach Shopware, React/Next.js, JavaScript, Layouts, Logos und Print.

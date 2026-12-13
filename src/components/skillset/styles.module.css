@@ -1,117 +1,37 @@
-.progressRow {
+/* Kenntnisse als Gruppen (About-me) */
+.groups {
+    display: grid;
+    gap: 22px;
+}
+
+.groupTitle {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+    color: var(--ink);
+}
+
+.groupList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     display: flex;
-    flex-direction: column;
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 8px;
 }
 
-.progressBar {
-    background-color: #d3d3d3;
-    max-width: 450px;
-    height: 24px;
-    position: relative;
-    box-shadow: #5b5a5a 0 0 6px inset;
-    width: 100%;
-    overflow: hidden;
+.groupList li {
+    font-size: 0.9rem;
+    line-height: 1.2;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--primary);
+    background-color: var(--light);
+    color: var(--accent);
 }
 
-/* Nur das Label – nicht den Füllbalken (.progressBarInner ist auch ein span
-   und muss absolut positioniert bleiben). */
-.progressBarLabel {
-    position: relative;
-    z-index: 1000;
-    color: #FFFFFF;
-    padding-left: 20px;
-}
-
-.progressBarInner {
-    display: block;
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    /* Ohne JS: Balken steht direkt auf seinem Wert (robust, kein leerer Balken). */
-    width: var(--skill-width, 100%);
-    background-color: #008075;
-    box-shadow: #023602 2px 0px 6px inset;
-}
-
-/* Mit JS: von 0 starten und beim Sichtbarwerden der Reihe füllen. */
-:global(.js) .progressBarInner {
-    width: 0;
-    transition: width 0.7s ease;
-}
-:global(.js) .inView .progressBarInner {
-    width: var(--skill-width, 100%);
-}
-@media (prefers-reduced-motion: reduce) {
-    :global(.js) .progressBarInner,
-    :global(.js) .inView .progressBarInner {
-        width: var(--skill-width, 100%);
-        transition: none;
+@media screen and (min-width: 1280px) {
+    .groups {
+        grid-template-columns: 1fr 1fr;
+        column-gap: 28px;
     }
-}
-
-.Beginner .progressBarInner {
-    background-color: #2E5C85;
-}
-
-.Intermediate .progressBarInner {
-    background-color: #1FA5AD;
-}
-
-.Expert .progressBarInner {
-    background-color: #23A977;
-}
-
-.Beginner .progressBarLabel,
-.Intermediate .progressBarLabel,
-.Expert .progressBarLabel {
-    text-shadow: #000 1px 1px 1px;
-}
-
-.levels {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.levels div {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-@media screen and (min-width: 425px) {
-    .progressRow {
-        flex-direction: row;
-    }
-
-    .progressBar {
-        width: calc(50% - 10px);
-    }
-
-    .levels {
-        flex-direction: row;
-    }
-}
-
-.levelNoob span,
-.levelIntermediate span,
-.levelExpert span {
-    width: 20px;
-    height: 20px;
-    display: inline-block;
-}
-
-.levelNoob span {
-    background-color: #2E5C85;
-}
-
-.levelIntermediate span {
-    background-color: #1FA5AD;
-}
-
-.levelExpert span {
-    background-color: #23A977;
 }

@@ -56,7 +56,7 @@ export default function Home() {
         <>
             <main className="main-content">
                 {/*
-                  Die Hero-Headline ("Shopware-6- & Web-Developer mit
+                  Die Hero-Headline ("Shopware- & Fullstack-Entwickler mit
                   Designhintergrund") ist die aussagekräftigste Überschrift der
                   Seite und damit die <h1>. Der Teaser rückt deshalb auf <h2> —
                   seine Headline ("Moin und herzlich willkommen") ist als

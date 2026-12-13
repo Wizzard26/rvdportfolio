@@ -4,7 +4,7 @@ import { getQuoteData } from "@/utils/getQuoteData";
 import {ranga, roboto} from "@/app/fonts";
 import styles from "./styles.module.css";
 import Button from "@/components/button/Button";
-import Skillset from "@/components/skillset/Skillset";
+import SkillGroups from "@/components/skillset/SkillGroups";
 import BlockqoutesClient from "@/components/blockqoutes/BlockqoutesClient";
 import ActivitySection from "@/components/activity/ActivitySection";
 import RoleTyper from "@/components/about/RoleTyper";
@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMetadata({
     title: 'Entwickler mit Designhintergrund',
     description:
-        'Über 15 Jahre Erfahrung aus Agentur und E-Commerce: Shopware-6- und Web-Development mit React und Next.js – mit dem Blick eines gelernten Mediengestalters.',
+        'Über 15 Jahre Erfahrung aus Agentur und E-Commerce: Shopware- und Web-Development mit React und Next.js – mit dem Blick eines gelernten Mediengestalters.',
     path: '/about-me',
 });
 
@@ -70,15 +70,15 @@ export default async function AboutMe() {
                     <h2 className={`${roboto.className} is--centered`}>Meine Kenntnisse</h2>
                     <div className={'row'}>
                         <div className={`col-12 col-md-6`}>
-                            <h2 className={roboto.className}>Erworbene Fähigkeiten</h2>
-                            <Skillset limit={12}/>
+                            <h2 className={roboto.className}>Womit ich arbeite</h2>
+                            <SkillGroups />
                         </div>
                         <div className={'col-12 col-md-6'}>
-                            <h2 className={roboto.className}>Das gestalterische und digitale Credo</h2>
-                            <h3 className={ranga.className}><span className={styles.inQoute}>Lebenslanges Lernen</span> Ein nie enden wollender Prozess</h3>
-                            <p>Gerade in der digitalen und kreativen Welt ist das stetige Weiterbilden wichtiger als in kaum einem anderen Beruf. Durch die dauernden Änderungen von Standards, Trends und Techniken ist das, was gestern noch angesagt war, morgen vielleicht schon überholt.
-                                Das World Wide Web befindet sich in stetigem Wandel: neue Erkenntnisse über Nutzerverhalten, neue Frameworks und Tools, Sicherheitsanforderungen, schnellere Prozesse oder schlankerer Code – all das verlangt, sich regelmäßig auf die neuen Gegebenheiten einzustellen.</p>
-                            <p>Dies könnte man auch als den <span className={styles.inQoute}>Digitalen Darwinismus</span> bezeichnen.</p>
+                            <h2 className={roboto.className}>Das digitale Credo</h2>
+                            <h3 className={ranga.className}>Digitaler Darwinismus<span className={styles.credoSub}>Weiterentwickeln statt „Das haben wir immer so gemacht“</span></h3>
+                            <p>Im Web setzt sich nicht die stärkste Lösung durch, sondern die anpassungsfähigste. Frameworks, Standards und Werkzeuge ändern sich ständig – zuletzt am deutlichsten durch KI.</p>
+                            <p>Für mich gehört sie heute zum Werkzeugkasten wie Git oder Docker. Ich nutze sie täglich – für Routinearbeit, Tests, Recherche und als zweites Paar Augen im Code-Review. Architektur, Entscheidungen und die Verantwortung für den Code bleiben bei mir. So entstehen Projekte schneller, ohne dass Qualität oder Wartbarkeit leiden.</p>
+                            <p>Diese Seite ist selbst ein Beispiel dafür – bis hin zum eigenen KI-Assistenten, der nur aus meinen echten Unterlagen antwortet.</p>
                         </div>
                     </div>
                 </div>

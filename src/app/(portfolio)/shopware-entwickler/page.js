@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMetadata({
     title: 'Shopware-Entwickler & Web-Entwickler (Raum Hamburg)',
     description:
-        'Shopware-6- & Web-Entwickler aus Stade in der Metropolregion Hamburg – offen für eine Festanstellung, remote, hybrid oder vor Ort. Plugins, Apps, Storefront-Themes, React & Next.js.',
+        'Shopware- & Web-Entwickler aus Stade in der Metropolregion Hamburg – offen für eine Festanstellung, remote, hybrid oder vor Ort. Plugins, Apps, Storefront-Themes, React & Next.js.',
     path: '/shopware-entwickler',
     image: ogImageUrl('Shopware-Entwickler & Web-Entwickler', 'Raum Hamburg'),
 });
@@ -41,7 +41,7 @@ const profileSchema = {
 
 // Was ich mitbringe (Design konsistent zur Startseite über ServiceBox).
 const offerings = [
-    { id: 1, title: 'Shopware-6-Entwicklung', boxtext: 'Plugins, Apps und Storefront-Themes für Shopware 6 – von der Anforderung über die Umsetzung bis zur Integration externer Dienste per API.' },
+    { id: 1, title: 'Shopware-Entwicklung', boxtext: 'Plugins, Apps und Storefront-Themes für Shopware 6 – von der Anforderung über die Umsetzung bis zur Integration externer Dienste per API.' },
     { id: 2, title: 'Frontend & Web-Apps', boxtext: 'Moderne Oberflächen und Anwendungen mit JavaScript, React und Next.js – performant, wartbar und barrierearm.' },
     { id: 3, title: 'Backend & Schnittstellen', boxtext: 'Solides Fundament mit PHP/Symfony, REST-APIs und MySQL, dazu Git und Docker für reproduzierbare, saubere Workflows.' },
     { id: 4, title: 'Design & UX', boxtext: 'Als gelernter Mediengestalter denke ich Gestaltung und Nutzersicht von Anfang an mit – Code, der technisch trägt und sich gut anfühlt.' },
@@ -73,7 +73,7 @@ export default function ShopwareEntwickler() {
                                 <h1 className={roboto.className}>Shopware-Entwickler &amp; Web-Entwickler – Raum Hamburg</h1>
                                 <h2 className={ranga.className}>Offen für eine neue Festanstellung – remote, hybrid oder vor Ort</h2>
                                 <p style={{ maxWidth: '620px' }}>
-                                    Ich bin René van Dinter, <strong>Shopware-6- und Web-Entwickler</strong> aus Stade in der
+                                    Ich bin René van Dinter, <strong>Shopware- und Web-Entwickler</strong> aus Stade in der
                                     {' '}<strong>Metropolregion Hamburg</strong>. Mit über 15 Jahren Erfahrung aus Agentur und
                                     E-Commerce entwickle ich <strong>Shopware-6-Plugins, -Apps und -Storefront-Themes</strong> sowie
                                     moderne Web-Apps mit <strong>React und Next.js</strong> – und denke dank meines

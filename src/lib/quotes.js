@@ -30,11 +30,6 @@ export const quotes = [
         quote: "Wer glaubt etwas zu sein, hat aufgehört etwas zu werden."
     },
     {
-        id: 7,
-        author: "Ralph Waldo Emerson",
-        quote: "Nichts Großes ist je ohne Begeisterung geschaffen geworden."
-    },
-    {
         id: 8,
         author: "Henry Ford",
         quote: "Wer aufhört zu werben, um Geld zu sparen, kann ebenso seine Uhr anhalten, um Zeit zu sparen."

@@ -1,8 +1,6 @@
-.inQoute:before {
-    content: '"';
-    display: inline-block;
-}
-.inQoute:after {
-    content: '"';
-    display: inline-block;
+/* Unterzeile der Credo-Überschrift: eigene Zeile, etwas kleiner. */
+.credoSub {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.9em;
 }

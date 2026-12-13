@@ -9,7 +9,7 @@ import styles from './role-typer.module.css';
 // prefers-reduced-motion: zeigt nur die erste Rolle, ohne Animation.
 
 const ROLES = [
-    'Shopware-6-Entwickler',
+    'Shopware-Entwickler',
     'Fullstack-Entwickler',
     'Plugin- & Theme-Entwickler',
     'React/Next.js-Entwickler',

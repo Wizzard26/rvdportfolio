@@ -106,6 +106,18 @@
     }
 }
 
+/* Sehr schmale Geräte (≤ 359px): Hero ist nur ~230px hoch – Schrift etwas
+   kleiner, damit Headline und Unterzeile nicht oben/unten abgeschnitten werden. */
+@media screen and (max-width: 359px) {
+    .heroHeadline {
+        font-size: 23px;
+    }
+
+    .heroHeadSubline {
+        font-size: 19px;
+    }
+}
+
 @media screen and (min-width: 425px) {
     .actionButtons {
         display: flex;

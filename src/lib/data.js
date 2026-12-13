@@ -5,8 +5,8 @@ export const heroContent = [
         imgAlt: "",
         textBoxBg: false,
         softOnMobile: true, // heller Verlauf hinter dem Text auf Mobil (Lesbarkeit)
-        headline: "Shopware-6-Entwickler & Web-Developer mit Designhintergrund",
-        headSubline: "Ich entwickle E-Commerce-Lösungen, Plugins und moderne Web-Apps – sauber, durchdacht und benutzerfreundlich.",
+        headline: "Shopware- & Fullstack-Entwickler mit Designhintergrund",
+        headSubline: "Vom Shopware-Plugin bis zur kompletten Web-Plattform – entwickelt wie ein eigenes Produkt, durchdacht, gestaltet, getestet und dokumentiert.",
         listHeadline: "Womit ich arbeite:",
         list: [
             "- Shopware 6: Plugins, Apps & Storefront-Themes",
@@ -38,7 +38,7 @@ export const heroContent = [
         list: [
             "- Meine Anfänge als Mediengestalter & Grafiker",
             "- Der Weg über das Webdesign zur Entwicklung",
-            "- Heute: Shopware-6- & Web-Developer"
+            "- Heute: Shopware- & Web-Developer"
         ],
         textbox: "Was mich antreibt, ist Neugier und der stetige Wille weiterzulernen. Die digitale Welt steht nicht still – also halte ich mein Wissen aktuell und gehe mit der Zeit.",
         btnOne: {
@@ -204,7 +204,7 @@ export const pageContent = [
             {
                 name: "teaser",
                 headline: "Entwickler mit dem Auge eines Mediengestalters",
-                subline: "Shopware-6-Entwicklung, Frontend & moderne Web-Apps",
+                subline: "Shopware-Entwicklung, Frontend & moderne Web-Apps",
                 textBox: "Mein Schwerpunkt liegt heute in der Entwicklung: Shopware-6-Plugins, -Apps und -Themes, dazu Frontends und Web-Apps mit JavaScript, React und Next.js.<br />Den Grundstein legte meine Ausbildung zum Mediengestalter für Digital und Print – vom Logo über die komplette Geschäftsausstattung bis zum Weblayout. Diese gestalterische Wurzel hilft mir bis heute, Oberflächen zu bauen, die technisch sauber und zugleich durchdacht sind.<br />In einer E-Commerce-Agentur war ich zudem als Teamleiter und Projektmanager tätig – mein Blick reicht also über die reine technische Umsetzung hinaus.",
                 imageUrl: "/img/about_me.png",
                 imageAlt: "René van Dinter telefoniert am Schreibtisch mit Laptop",
