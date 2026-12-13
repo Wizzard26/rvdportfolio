@@ -98,12 +98,11 @@ function FullProject({ project, index }) {
                         )}
                         {project.techList.length > 0 && <TechTags tags={project.techList} />}
                         {project.case_study_url && (
-                            <p className={styles.caseStudy}>
+                            <p className={`${styles.caseStudy}${even ? ` ${styles.caseStudyEnd}` : ''}`}>
                                 <Link href={project.case_study_url}
                                       className={`${roboto_condensed.className} btn btn--primary`}
                                       onClick={() => track('cta', { name: 'Fallstudie lesen', meta: { href: project.case_study_url, project: project.name } })}>
                                     Fallstudie lesen<span className="visually-hidden">: {project.name}</span>
-                                    <span aria-hidden="true"> →</span>
                                 </Link>
                             </p>
                         )}

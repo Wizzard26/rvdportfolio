@@ -939,11 +939,13 @@ html[data-theme="dark"] img {
 }
 
 /* Showcase-Tabs: kleben beim Scrollen durch die Liste oben. Der Header ist nicht
-   fixiert; das mobile Menü (Overlay z-index 10, Button 20) liegt darüber. */
+   fixiert; das mobile Menü (Overlay z-index 10, Button 20) liegt darüber.
+   z-index 8: über allen Showcase-Inhalten (Galerie-Zähler/KI-Badge 5), unter
+   Menü, Lightbox und Assistent (≥ 10). */
 .showcase-tabs {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
-  z-index: 5;
+  z-index: 8;
   padding-block: 10px;
   background: var(--light, #fafafa);
   box-shadow: 0 6px 12px -10px rgba(4, 21, 31, 0.35);
