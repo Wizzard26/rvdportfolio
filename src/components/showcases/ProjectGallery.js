@@ -15,14 +15,19 @@ export default function ProjectGallery({ images = [], name = '' }) {
 
     const hero = images[0];
     const rest = images.slice(1);
+    // Sichtbarer Zähler („+2") steht vorn im zugänglichen Namen, damit
+    // Sprachsteuerung ihn trifft (WCAG 2.5.3 Label in Name).
+    const more = images.length > 3 ? `+${images.length - 3}` : '';
+    const heroLabel = images.length > 1
+        ? `${more ? `${more} – ` : ''}${name}: alle ${images.length} Medien ansehen`
+        : `${name}: Medium vergrößern`;
 
     return (
         <div className={styles.gallery}>
-            <button type="button" className={styles.hero} onClick={() => setOpen(0)}
-                    aria-label={images.length > 1 ? `${name}: alle ${images.length} Medien ansehen` : `${name}: Medium vergrößern`}>
-                {images.length > 3 && (
+            <button type="button" className={styles.hero} onClick={() => setOpen(0)} aria-label={heroLabel}>
+                {more && (
                     <span className={styles.count} aria-hidden="true" title={`Alle ${images.length} Medien ansehen`}>
-                        <FiImage aria-hidden="true" /> +{images.length - 3}
+                        <FiImage aria-hidden="true" /> {more}
                     </span>
                 )}
                 <MediaThumb item={hero} name={name} sizes="(max-width: 768px) 100vw, 45vw" />
