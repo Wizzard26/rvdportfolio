@@ -32,6 +32,14 @@
     margin: 24px 0 0;
 }
 
+/* Zweispaltig: Button an der Außenkante der Textspalte, gegenüber dem Bild
+   (Bild links → rechtsbündig). Mobil einspaltig bleibt er links. */
+@media screen and (min-width: 768px) {
+    .caseStudyEnd {
+        text-align: right;
+    }
+}
+
 /* Pagination der großen Projekte (im Portfolio-Stil, Primärfarbe) */
 .pager {
     display: flex;
