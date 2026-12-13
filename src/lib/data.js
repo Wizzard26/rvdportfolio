@@ -38,7 +38,7 @@ export const heroContent = [
         list: [
             "- Meine Anfänge als Mediengestalter & Grafiker",
             "- Der Weg über das Webdesign zur Entwicklung",
-            "- Heute: Shopware-6- & Web-Developer"
+            "- Heute: Shopware- & Web-Developer"
         ],
         textbox: "Was mich antreibt, ist Neugier und der stetige Wille weiterzulernen. Die digitale Welt steht nicht still – also halte ich mein Wissen aktuell und gehe mit der Zeit.",
         btnOne: {
