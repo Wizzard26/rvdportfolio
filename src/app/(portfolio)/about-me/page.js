@@ -74,11 +74,11 @@ export default async function AboutMe() {
                             <Skillset limit={12}/>
                         </div>
                         <div className={'col-12 col-md-6'}>
-                            <h2 className={roboto.className}>Das gestalterische und digitale Credo</h2>
-                            <h3 className={ranga.className}><span className={styles.inQoute}>Lebenslanges Lernen</span> Ein nie enden wollender Prozess</h3>
-                            <p>Gerade in der digitalen und kreativen Welt ist das stetige Weiterbilden wichtiger als in kaum einem anderen Beruf. Durch die dauernden Änderungen von Standards, Trends und Techniken ist das, was gestern noch angesagt war, morgen vielleicht schon überholt.
-                                Das World Wide Web befindet sich in stetigem Wandel: neue Erkenntnisse über Nutzerverhalten, neue Frameworks und Tools, Sicherheitsanforderungen, schnellere Prozesse oder schlankerer Code – all das verlangt, sich regelmäßig auf die neuen Gegebenheiten einzustellen.</p>
-                            <p>Dies könnte man auch als den <span className={styles.inQoute}>Digitalen Darwinismus</span> bezeichnen.</p>
+                            <h2 className={roboto.className}>Das digitale Credo</h2>
+                            <h3 className={ranga.className}><span className={styles.inQoute}>Digitaler Darwinismus</span> Weiterentwickeln statt „Das haben wir immer so gemacht“</h3>
+                            <p>Im Web setzt sich nicht die stärkste Lösung durch, sondern die anpassungsfähigste. Frameworks, Standards und Werkzeuge ändern sich ständig – zuletzt am deutlichsten durch KI.</p>
+                            <p>Für mich gehört sie heute zum Werkzeugkasten wie Git oder Docker. Ich nutze sie täglich – für Routinearbeit, Tests, Recherche und als zweites Paar Augen im Code-Review. Architektur, Entscheidungen und die Verantwortung für den Code bleiben bei mir. So entstehen Projekte schneller, ohne dass Qualität oder Wartbarkeit leiden.</p>
+                            <p>Diese Seite ist selbst ein Beispiel dafür – bis hin zum eigenen KI-Assistenten, der nur aus meinen echten Unterlagen antwortet.</p>
                         </div>
                     </div>
                 </div>
