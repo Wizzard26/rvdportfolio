@@ -204,7 +204,7 @@ export const pageContent = [
             {
                 name: "teaser",
                 headline: "Entwickler mit dem Auge eines Mediengestalters",
-                subline: "Shopware-6-Entwicklung, Frontend & moderne Web-Apps",
+                subline: "Shopware-Entwicklung, Frontend & moderne Web-Apps",
                 textBox: "Mein Schwerpunkt liegt heute in der Entwicklung: Shopware-6-Plugins, -Apps und -Themes, dazu Frontends und Web-Apps mit JavaScript, React und Next.js.<br />Den Grundstein legte meine Ausbildung zum Mediengestalter für Digital und Print – vom Logo über die komplette Geschäftsausstattung bis zum Weblayout. Diese gestalterische Wurzel hilft mir bis heute, Oberflächen zu bauen, die technisch sauber und zugleich durchdacht sind.<br />In einer E-Commerce-Agentur war ich zudem als Teamleiter und Projektmanager tätig – mein Blick reicht also über die reine technische Umsetzung hinaus.",
                 imageUrl: "/img/about_me.png",
                 imageAlt: "René van Dinter telefoniert am Schreibtisch mit Laptop",

@@ -41,7 +41,7 @@ const profileSchema = {
 
 // Was ich mitbringe (Design konsistent zur Startseite über ServiceBox).
 const offerings = [
-    { id: 1, title: 'Shopware-6-Entwicklung', boxtext: 'Plugins, Apps und Storefront-Themes für Shopware 6 – von der Anforderung über die Umsetzung bis zur Integration externer Dienste per API.' },
+    { id: 1, title: 'Shopware-Entwicklung', boxtext: 'Plugins, Apps und Storefront-Themes für Shopware 6 – von der Anforderung über die Umsetzung bis zur Integration externer Dienste per API.' },
     { id: 2, title: 'Frontend & Web-Apps', boxtext: 'Moderne Oberflächen und Anwendungen mit JavaScript, React und Next.js – performant, wartbar und barrierearm.' },
     { id: 3, title: 'Backend & Schnittstellen', boxtext: 'Solides Fundament mit PHP/Symfony, REST-APIs und MySQL, dazu Git und Docker für reproduzierbare, saubere Workflows.' },
     { id: 4, title: 'Design & UX', boxtext: 'Als gelernter Mediengestalter denke ich Gestaltung und Nutzersicht von Anfang an mit – Code, der technisch trägt und sich gut anfühlt.' },
