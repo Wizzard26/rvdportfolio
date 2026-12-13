@@ -155,23 +155,31 @@ export const pageContent = [
                 cards: [
                     {
                         id: 1,
-                        name: "Shopware-Entwicklung",
-                        boxtext: "Plugins, Apps und Storefront-Themes für Shopware 6 – von der Anforderung über die Umsetzung bis zur Integration externer Dienste per API. Sauberer Code, der im Shop-Alltag trägt."
+                        name: "Shopware-Erweiterungen",
+                        boxtext: "Plugins, Apps und Storefront-Themes, die sich in Shopware einfügen, statt es nachzubauen – damit Updates und andere Erweiterungen weiter funktionieren. Von der Anforderung bis zur Anbindung externer Dienste per API.",
+                        linktext: "Shopware-Projekte ansehen",
+                        link: "/showcase#shopware"
                     },
                     {
                         id: 2,
-                        name: "Frontend & Web-Apps",
-                        boxtext: "Moderne Oberflächen und Anwendungen mit JavaScript, React und Next.js. Von der einzelnen Komponente bis zur kompletten Single-Page-Application – performant und wartbar."
+                        name: "Fullstack-Plattformen & Web-Apps",
+                        boxtext: "Vom Frontend über REST-APIs und Datenbank bis zum eigenen Admin-Backend – mit Next.js, React, Node.js und SQL. Plattformen, die mit den Anforderungen wachsen, statt sie in ein fertiges System zu zwängen.",
+                        linktext: "Wie diese Website entstand",
+                        link: "/blog/fallstudie-portfolio-website"
                     },
                     {
                         id: 3,
                         name: "Design & UX",
-                        boxtext: "Als gelernter Mediengestalter denke ich Design und User Experience von Anfang an mit. Das Ergebnis: Lösungen, die nicht nur funktionieren, sondern sich auch gut anfühlen."
+                        boxtext: "Oberflächen, die nicht erst nachgebessert werden müssen – klar strukturiert, barrierefrei und auf jedem Gerät gut bedienbar. Gestaltung und Code aus einer Hand.",
+                        linktext: "Gestaltung ansehen",
+                        link: "/showcase#layouts"
                     },
                     {
                         id: 4,
-                        name: "Zusammenarbeit",
-                        boxtext: "Aus Agentur, Teamleitung und Projektmanagement weiß ich: Gute Software entsteht im Team – durch klare Kommunikation, verlässliche Abstimmung und den Blick fürs große Ganze."
+                        name: "Produkt statt Projekt",
+                        boxtext: "Gute Software ist weniger der Code als das Drumherum – Dokumentation, Tests, Wartbarkeit und klare Abstimmung im Team, wie ich sie aus Agentur und Teamleitung kenne. Deshalb entwickle ich jedes Projekt wie ein eigenes Produkt.",
+                        linktext: "Fallstudien lesen",
+                        link: "/blog?cat=Fallstudie"
                     }
                 ]
             },

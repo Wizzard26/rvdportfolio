@@ -45,7 +45,8 @@ Vollständige Blog- und Doku-Inhalte im Klartext: https://rene-van-dinter.de/llm
 ## Seiten
 
 - [Start](https://rene-van-dinter.de/): Überblick über Profil, Aufgabengebiete
-  (Shopware-Entwicklung, Frontend & Web-Apps, Design & UX, Zusammenarbeit) und
+  (Shopware-Erweiterungen, Fullstack-Plattformen & Web-Apps, Design & UX,
+  Produkt statt Projekt) und
   Kontaktmöglichkeiten.
 - [Über mich](https://rene-van-dinter.de/about-me): Werdegang vom
   Mediengestalter über Webdesign zur Entwicklung, Kenntnisse mit
