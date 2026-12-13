@@ -58,6 +58,17 @@ async function resolveMedia(formData, mediaType) {
     return '';
 }
 
+// Fallstudien-Link: nur interne Pfade (/blog/…), keine externen oder
+// protokoll-relativen URLs (auch kein Backslash: „/\host" werten Browser wie „//host").
+// null = ungültig, '' = leer.
+const CASE_STUDY_ERROR = 'Fallstudie (Link): bitte einen internen Pfad angeben, z. B. /blog/fallstudie-calculator-builder';
+
+function parseCaseStudyUrl(raw) {
+    const v = (raw || '').toString().trim();
+    if (!v) return '';
+    return /^\/[^\s\\/][^\s\\]*$/.test(v) && v.length <= 300 ? v : null;
+}
+
 function parseCommon(formData) {
     const category = (formData.get('category') || 'shopware').toString();
     const variant = (formData.get('variant') || 'full').toString();
@@ -76,6 +87,7 @@ function parseCommon(formData) {
         sandbox_css: (formData.get('sandbox_css') || '').toString(),
         sandbox_js: (formData.get('sandbox_js') || '').toString(),
         media_alt: (formData.get('media_alt') || '').toString().trim(),
+        case_study_url: parseCaseStudyUrl(formData.get('case_study_url')),
         is_active: formData.get('is_active') ? 1 : 0,
     };
 }
@@ -84,6 +96,7 @@ export async function createProjectAction(prevState, formData) {
     await requireAdmin();
     const data = parseCommon(formData);
     if (!data.name) return { error: 'Titel fehlt', values: data };
+    if (data.case_study_url === null) return { error: CASE_STUDY_ERROR, values: { ...data, case_study_url: (formData.get('case_study_url') || '').toString() } };
     let media;
     try { media = await resolveMedia(formData, data.media_type); } catch (e) { return { error: e.message, values: data }; }
     const ai_image = await resolveAiImage(formData, data.media_type);
@@ -97,6 +110,7 @@ export async function updateProjectAction(prevState, formData) {
     const id = Number(formData.get('id'));
     const data = parseCommon(formData);
     if (!data.name) return { error: 'Titel fehlt', values: { ...data, id } };
+    if (data.case_study_url === null) return { error: CASE_STUDY_ERROR, values: { ...data, id, case_study_url: (formData.get('case_study_url') || '').toString() } };
     let media;
     try { media = await resolveMedia(formData, data.media_type); } catch (e) { return { error: e.message, values: { ...data, id } }; }
     // Kein neuer Upload & keine Auswahl bei image → vorhandenes Medium behalten.

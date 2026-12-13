@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { roboto, ranga } from "@/app/fonts";
+import Link from "next/link";
+import { roboto, ranga, roboto_condensed } from "@/app/fonts";
 import styles from "./styles.module.css";
 import TechTags from "./TechTags";
 import SectionView from "@/components/analytics/SectionView";
@@ -19,6 +20,7 @@ import ProjectGallery from "@/components/showcases/ProjectGallery";
 import ProjectSlider from "@/components/showcases/ProjectSlider";
 import { PreviewBadge } from "@/components/preview/PreviewBanner";
 import { previewLabel } from "@/lib/previewLabel";
+import { track } from "@/lib/analytics/track";
 
 // Whitelist interaktiver Komponenten-Slots (feste App-Komponenten).
 const COMPONENTS = { CallEvent, WebPage, Slider, Lottogenerator, Cartsystem, Modalbox };
@@ -95,6 +97,16 @@ function FullProject({ project, index }) {
                             </ul>
                         )}
                         {project.techList.length > 0 && <TechTags tags={project.techList} />}
+                        {project.case_study_url && (
+                            <p className={styles.caseStudy}>
+                                <Link href={project.case_study_url}
+                                      className={`${roboto_condensed.className} btn btn--primary`}
+                                      onClick={() => track('cta', { name: 'Fallstudie lesen', meta: { href: project.case_study_url, project: project.name } })}>
+                                    Fallstudie lesen<span className="visually-hidden">: {project.name}</span>
+                                    <span aria-hidden="true"> →</span>
+                                </Link>
+                            </p>
+                        )}
                     </div>
                 </div>
             </div>

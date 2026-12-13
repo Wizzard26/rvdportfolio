@@ -58,6 +58,11 @@ export default function ProjectForm({ action, project, images, mediaType, onMedi
                 </label>
             </div>
 
+            <label className="an-field">
+                <span>Fallstudie (Link) <span className="an-muted">(optional, interner Pfad, z. B. /blog/fallstudie-calculator-builder; zeigt „Fallstudie lesen" unter der Beschreibung)</span></span>
+                <input name="case_study_url" defaultValue={v.case_study_url || ''} placeholder="/blog/…" maxLength={300} />
+            </label>
+
             <div className="an-field-row">
                 <label className="an-field">
                     <span>Tech-Tags (kommagetrennt)</span>
