@@ -4,7 +4,8 @@ import { getQuoteData } from "@/utils/getQuoteData";
 import {ranga, roboto} from "@/app/fonts";
 import styles from "./styles.module.css";
 import Button from "@/components/button/Button";
-import Skillset from "@/components/skillset/Skillset";
+import SkillGroups from "@/components/skillset/SkillGroups";
+import { getProjects } from "@/lib/content/showcaseStore";
 import BlockqoutesClient from "@/components/blockqoutes/BlockqoutesClient";
 import ActivitySection from "@/components/activity/ActivitySection";
 import RoleTyper from "@/components/about/RoleTyper";
@@ -71,7 +72,7 @@ export default async function AboutMe() {
                     <div className={'row'}>
                         <div className={`col-12 col-md-6`}>
                             <h2 className={roboto.className}>Erworbene Fähigkeiten</h2>
-                            <Skillset limit={12}/>
+                            <SkillGroups projects={getProjects({ publicOnly: true })} />
                         </div>
                         <div className={'col-12 col-md-6'}>
                             <h2 className={roboto.className}>Das digitale Credo</h2>
