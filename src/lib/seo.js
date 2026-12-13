@@ -278,6 +278,8 @@ export function showcaseSchema(projects) {
                     author: { '@id': `${siteConfig.url}/#person` },
                     creator: { '@id': `${siteConfig.url}/#person` },
                     ...(isLocalImage && { image: `${siteConfig.url}${p.media}` }),
+                    // Fallstudie als Artikel über das Werk.
+                    ...(p.case_study_url && { subjectOf: { '@type': 'Article', url: `${siteConfig.url}${p.case_study_url}` } }),
                 },
             };
         }),

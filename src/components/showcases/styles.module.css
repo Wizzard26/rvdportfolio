@@ -27,6 +27,11 @@
     white-space: nowrap;
 }
 
+/* Link zur Fallstudie unter der Beschreibung (große Sektion) */
+.caseStudy {
+    margin: 24px 0 0;
+}
+
 /* Pagination der großen Projekte (im Portfolio-Stil, Primärfarbe) */
 .pager {
     display: flex;

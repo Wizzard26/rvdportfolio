@@ -548,6 +548,9 @@ function migrate(database) {
     // Leer → Fallback auf den Projekttitel (Hero) bzw. dekorativ (Thumbnails). Pflege im Admin.
     ensureColumn(database, 'showcase_projects', 'media_alt', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'showcase_images', 'alt', "TEXT NOT NULL DEFAULT ''");
+    // Optionaler Link zur Fallstudie (interner Pfad, z. B. /blog/fallstudie-…).
+    // Leer = kein Link; bestehende Projekte bleiben unverändert (kein Backfill).
+    ensureColumn(database, 'showcase_projects', 'case_study_url', "TEXT NOT NULL DEFAULT ''");
     // Sandbox-Felder für den JavaScript-Tab (Phase B) nachrüsten.
     ensureColumn(database, 'showcase_projects', 'sandbox_html', "TEXT NOT NULL DEFAULT ''");
     ensureColumn(database, 'showcase_projects', 'sandbox_css', "TEXT NOT NULL DEFAULT ''");

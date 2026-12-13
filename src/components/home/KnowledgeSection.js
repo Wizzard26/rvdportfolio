@@ -5,6 +5,7 @@ import Button from "@/components/button/Button";
 import BlogArticle from "@/components/blog/BlogArticle";
 import { getPosts, getDocsBySpace } from "@/lib/content/postsStore";
 import { getSpaces } from "@/lib/content/docSpacesStore";
+import { isCaseStudyPost } from "@/lib/caseStudy";
 import styles from "./knowledge.module.css";
 
 // „Fachwissen & Einblicke" auf der Startseite: Beleg der Kompetenz statt bloßer
@@ -12,7 +13,9 @@ import styles from "./knowledge.module.css";
 // (Wissensdatenbank). Bewusst weit unten platziert, damit der Haupt-CTA
 // (Verfügbarkeit/Kontakt) die Bühne behält. Server-Component: liest content.db.
 export default function KnowledgeSection() {
-    const posts = getPosts({ type: 'blog', publicOnly: true }).slice(0, 2);
+    // Fallstudien gehören zum Showcase und erscheinen hier nicht als neue
+    // Blog-Beiträge; die nächsten normalen Beiträge rücken nach (auf /blog bleiben sie).
+    const posts = getPosts({ type: 'blog', publicOnly: true }).filter((p) => !isCaseStudyPost(p)).slice(0, 2);
     const spaces = getSpaces({ publicOnly: true })
         .map((s) => ({ ...s, pages: getDocsBySpace(s.id, { publicOnly: true }).length }))
         .filter((s) => s.pages > 0);

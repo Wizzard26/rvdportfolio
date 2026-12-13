@@ -131,6 +131,7 @@ function fields(data) {
         is_active: data.is_active ? 1 : 0,
         ai_image: data.ai_image ? 1 : 0,
         media_alt: (data.media_alt || '').trim(),
+        case_study_url: (data.case_study_url || '').trim(),
         updated_at: Date.now(),
     };
 }
@@ -142,11 +143,11 @@ export function createProject(data) {
         INSERT INTO showcase_projects
             (category, variant, name, headline, intro, features, tech, media_type, media,
              schema_type, application_category, sandbox_html, sandbox_css, sandbox_js,
-             is_active, ai_image, media_alt, sort_order, updated_at)
+             is_active, ai_image, media_alt, case_study_url, sort_order, updated_at)
         VALUES
             (@category, @variant, @name, @headline, @intro, @features, @tech, @media_type, @media,
              @schema_type, @application_category, @sandbox_html, @sandbox_css, @sandbox_js,
-             @is_active, @ai_image, @media_alt, @sort_order, @updated_at)
+             @is_active, @ai_image, @media_alt, @case_study_url, @sort_order, @updated_at)
     `);
     // Neu = neueste Arbeit → oben einsortieren: Bestand der Kategorie nach unten
     // schieben und das neue Projekt an sort_order 0 setzen.
@@ -163,7 +164,7 @@ export function updateProject(id, data) {
             features=@features, tech=@tech, media_type=@media_type, media=@media,
             schema_type=@schema_type, application_category=@application_category,
             sandbox_html=@sandbox_html, sandbox_css=@sandbox_css, sandbox_js=@sandbox_js,
-            is_active=@is_active, ai_image=@ai_image, media_alt=@media_alt, updated_at=@updated_at
+            is_active=@is_active, ai_image=@ai_image, media_alt=@media_alt, case_study_url=@case_study_url, updated_at=@updated_at
         WHERE id=@id
     `).run({ ...fields(data), id });
 }
